@@ -1,0 +1,402 @@
+.hero {
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  gap: var(--s48);
+  align-items: center;
+  padding: var(--s96) 0 var(--s72);
+}
+
+.heroTitle {
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 5vw, 64px);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+.lede {
+  margin-top: var(--s24);
+  max-width: 600px;
+  color: var(--ink-secondary);
+  font-size: 17px;
+}
+
+.lede strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s12);
+  margin-top: var(--s32);
+}
+
+.fine {
+  margin-top: var(--s16);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.evidenceSheet {
+  position: relative;
+  padding: var(--s32) var(--s24) var(--s24);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--paper);
+  transform: rotate(-0.6deg);
+}
+
+.sheetTag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.sheetTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s12);
+  margin-bottom: var(--s16);
+}
+
+.seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 2px double currentColor;
+  border-radius: var(--r-sm);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  transform: rotate(-1.5deg);
+}
+
+.sourceCount {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.concl {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.6;
+}
+
+.big {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.thread {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: var(--s16);
+}
+
+.threadOk {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+
+.threadPending {
+  fill: none;
+  stroke: var(--warning);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+.nodeOk {
+  fill: var(--primary);
+}
+
+.nodePending {
+  fill: var(--surface);
+  stroke: var(--warning);
+  stroke-width: 2;
+}
+
+.svgLabel {
+  font-size: 13px;
+  fill: var(--ink-secondary);
+}
+
+.sources {
+  display: grid;
+  gap: var(--s8);
+  margin-top: var(--s24);
+}
+
+.sources div {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.section {
+  padding: var(--s72) 0;
+}
+
+.sectionTight {
+  padding-top: 0;
+}
+
+.flow {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: var(--s24) 0 var(--s16);
+}
+
+.flowLine {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--primary);
+  opacity: 0.6;
+}
+
+.step {
+  position: relative;
+  flex: 1;
+  min-width: 140px;
+  padding-top: var(--s16);
+  font-weight: 600;
+}
+
+.step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.stepNum {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.values {
+  display: grid;
+  margin-top: var(--s24);
+}
+
+.valueRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: var(--s24);
+  align-items: center;
+  padding: var(--s16) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.valueRow p {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.valueRow svg {
+  width: 100%;
+  height: auto;
+}
+
+.valueLine {
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+
+.valueLineMuted {
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+.valueDot {
+  fill: var(--primary);
+}
+
+.valueDotOutline {
+  fill: var(--surface);
+  stroke: var(--warning);
+  stroke-width: 2;
+}
+
+.valueLock {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.eyebrow {
+  margin-bottom: var(--s8);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.sectionTitle {
+  margin-bottom: var(--s24);
+  font-family: var(--font-serif);
+  font-size: 28px;
+}
+
+.reportPair {
+  position: relative;
+  height: 340px;
+  max-width: 460px;
+}
+
+.sheet {
+  position: absolute;
+  width: 300px;
+  height: 330px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--paper);
+}
+
+.sheetA {
+  top: 0;
+  left: 0;
+  transform: rotate(-1deg);
+}
+
+.sheetB {
+  top: 24px;
+  left: 130px;
+  background: var(--surface-raised);
+  transform: rotate(1.2deg);
+}
+
+.sheet h3 {
+  margin-bottom: 12px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+
+.sheet ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.sheet li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s16) var(--s32);
+  padding: var(--s24) 0 var(--s72);
+  border-top: 1px solid var(--hairline);
+  font-size: 15px;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 767px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s32);
+    padding: 48px 0 40px;
+  }
+
+  .heroTitle {
+    font-size: clamp(34px, 10vw, 44px);
+  }
+
+  .ctas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ctas .btn {
+    width: 100%;
+  }
+
+  .evidenceSheet {
+    transform: none;
+  }
+
+  .concl {
+    font-size: 17px;
+  }
+
+  .big {
+    font-size: 26px;
+  }
+
+  .section {
+    padding: 40px 0;
+  }
+
+  .flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s16);
+    padding-left: 24px;
+  }
+
+  .flowLine {
+    display: none;
+  }
+
+  .step {
+    min-width: 0;
+    padding-top: 0;
+  }
+
+  .step::before {
+    top: 10px;
+    left: -24px;
+  }
+
+  .valueRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .valueRow svg {
+    display: none;
+  }
+
+  .reportPair {
+    height: 320px;
+  }
+
+  .sheet {
+    width: 250px;
+  }
+
+  .sheetB {
+    left: 110px;
+  }
+}

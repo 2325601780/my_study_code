@@ -1,0 +1,119 @@
+/* 共享内敛表单样式：指标与测量录入复用。令牌只用 globals.css 已定义的。 */
+.form {
+  margin-top: var(--s12);
+  padding: var(--s24);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  display: grid;
+  gap: var(--s16);
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s16);
+}
+
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  font-size: 14px;
+}
+
+.formField > label {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.formField .hint {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.formField input,
+.formField textarea,
+.formField select {
+  width: 100%;
+  padding: var(--s8) var(--s12);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.formField select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-secondary) 50%),
+    linear-gradient(135deg, var(--ink-secondary) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+}
+
+.formField input:focus,
+.formField textarea:focus,
+.formField select:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.formField input[aria-invalid="true"],
+.formField textarea[aria-invalid="true"],
+.formField select[aria-invalid="true"] {
+  border-color: var(--risk);
+}
+
+.formError {
+  color: var(--risk);
+  font-size: 12px;
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s8);
+  padding: var(--s8) 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 14px;
+}
+
+.checkRow:last-child {
+  border-bottom: none;
+}
+
+.checkRow input[type="checkbox"] {
+  margin-top: 3px;
+  flex: 0 0 auto;
+}
+
+.checkLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.checkMeta {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.formActions {
+  justify-content: flex-end;
+}
+
+.sectionHint {
+  margin-top: var(--s4);
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.6;
+}
+
+@media (max-width: 767px) {
+  .formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

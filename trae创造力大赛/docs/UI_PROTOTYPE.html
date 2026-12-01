@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>益迹 ImpactTrace 原型</title>
+<style>
+/* Tokens: DESIGN.md (益迹 ImpactTrace) */
+:root{
+  --canvas:#E4EAE4; --surface:#F8F7F1; --surface-raised:#F2F4EC; --surface-muted:#E9EEE6;
+  --ink:#17251F; --ink-secondary:#52645B; --ink-tertiary:#78837D;
+  --hairline:#CBD6CE; --border-strong:#A8B7AD;
+  --primary:#156B5B; --primary-hover:#0B5044; --primary-soft:#D6E9E2; --on-primary:#FFFDF5;
+  --ok:#2B6547; --ok-soft:#DDEBDF; --warning:#8C661A; --warning-soft:#F1E5C8;
+  --risk:#A53C32; --risk-soft:#F3DDD9; --ai:#3D5F78; --ai-soft:#DEE8EE; --focus:#E3A73F;
+  --serif:'Noto Serif SC','Source Han Serif SC','Songti SC',Georgia,serif;
+  --sans:'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+  --mono:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+  --s4:4px;--s8:8px;--s12:12px;--s16:16px;--s24:24px;--s32:32px;--s48:48px;--s72:72px;--s96:96px;
+  --r-sm:4px;--r-md:8px;
+  --paper:0 1px 0 rgba(23,37,31,.05),0 12px 32px rgba(23,37,31,.06);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{background:var(--canvas);color:var(--ink);font:400 16px/1.75 var(--sans);overflow-x:hidden}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.2}
+p{margin:0}
+button{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:'tnum','lnum'}
+.muted{color:var(--ink-secondary)}
+.small{font-size:13px;line-height:1.55}
+.serif{font-family:var(--serif)}
+.nowrap{white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border-radius:var(--r-sm);border:1px solid transparent;background:transparent;cursor:pointer;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-primary:disabled{background:var(--surface-muted);color:var(--ink-secondary);border-color:var(--hairline);cursor:not-allowed}
+.btn-secondary{border-color:var(--border-strong);color:var(--primary);background:transparent}
+.btn-secondary:hover{background:var(--surface-raised)}
+.btn-danger{border-color:var(--risk);color:var(--risk);background:transparent}
+.btn-danger:hover{background:var(--risk-soft)}
+.btn-text{background:none;border:0;padding:6px 0;min-height:44px;color:var(--primary);text-decoration:underline;text-underline-offset:4px;font-weight:500;cursor:pointer}
+.btn-sm{min-height:36px;padding:6px 12px;font-size:14px}
+.row-actions{display:flex;gap:var(--s12);flex-wrap:wrap;align-items:center}
+
+/* Review switcher (outside product UI) */
+.review-bar{background:var(--ink);color:var(--surface);padding:6px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.review-bar .lbl{margin-right:8px;color:#C9D6CE}
+.review-bar button{background:transparent;border:1px solid #5C7068;color:var(--surface);border-radius:var(--r-sm);padding:4px 10px;min-height:32px;cursor:pointer;font-size:13px}
+.review-bar button[aria-current="true"]{background:var(--surface);color:var(--ink);border-color:var(--surface)}
+
+/* Product nav */
+.topnav{height:64px;background:var(--surface);border-bottom:1px solid var(--hairline)}
+.topnav .wrap{height:100%;display:flex;align-items:center;gap:var(--s32)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-weight:600;font-size:20px;cursor:pointer;background:none;border:0;padding:0}
+.brand small{font-family:var(--sans);font-size:12px;font-weight:500;color:var(--ink-secondary)}
+.brand svg{width:18px;height:18px}
+.topnav nav{display:flex;gap:var(--s24);margin-left:auto}
+.topnav nav button{background:none;border:0;cursor:pointer;color:var(--ink-secondary);font-size:15px;padding:8px 0;min-height:44px}
+.topnav nav button:hover{color:var(--ink)}
+.local-state{font-size:13px;color:var(--ink-secondary);white-space:nowrap}
+
+/* Common blocks */
+.section{padding:var(--s72) 0}
+.eyebrow{font-size:12px;font-weight:600;color:var(--ink-secondary);margin-bottom:var(--s8)}
+.page-head{padding:var(--s48) 0 var(--s24);display:flex;gap:var(--s24);justify-content:space-between;align-items:flex-end;flex-wrap:wrap;border-bottom:1px solid var(--hairline)}
+.page-head h1{font-family:var(--serif);font-size:clamp(28px,3vw,38px);letter-spacing:-.015em}
+.page-head p{color:var(--ink-secondary);margin-top:var(--s8);max-width:680px}
+.crumb{display:flex;gap:var(--s12);align-items:center;font-size:14px;color:var(--ink-secondary);padding:var(--s16) 0}
+.crumb button{background:none;border:0;color:var(--primary);cursor:pointer;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.4;padding:2px 8px;border-radius:var(--r-sm);border:1px solid currentColor;white-space:nowrap}
+.st-ok{color:var(--ok);background:var(--ok-soft)}
+.st-pending{color:var(--ai);background:var(--ai-soft)}
+.st-warn{color:var(--warning);background:var(--warning-soft)}
+.st-risk{color:var(--risk);background:var(--risk-soft)}
+.st-muted{color:var(--ink-secondary);background:var(--surface-muted)}
+.tag-ghost{color:var(--ink-secondary);border-color:var(--border-strong);background:transparent}
+
+.seal{display:inline-flex;align-items:center;gap:6px;border:2px double currentColor;border-radius:var(--r-sm);padding:5px 8px;font-size:12px;font-weight:650;transform:rotate(-1.5deg);color:var(--primary);background:transparent;white-space:nowrap}
+.seal.is-pending{color:var(--ai)}
+.seal.is-warn{color:var(--warning)}
+.seal.is-risk{color:var(--risk)}
+.seal.seal-in{animation:sealIn 180ms ease-out both}
+@keyframes sealIn{from{transform:rotate(-1.5deg) scale(1.1)}to{transform:rotate(-1.5deg) scale(1)}}
+
+.ledger{border-top:1px solid var(--hairline)}
+.ledger-row{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,2fr) auto;gap:var(--s16);align-items:center;padding:var(--s16) 0;border-bottom:1px solid var(--hairline)}
+.ledger-row .val{font-family:var(--mono);font-weight:600;font-size:18px;text-align:right;white-space:nowrap}
+.ledger-row .name{font-weight:600}
+.ledger-row .sub{font-size:13px;color:var(--ink-secondary)}
+.ledger-row.is-missing{border-bottom-style:dashed}
+
+.claim-card{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-md);padding:var(--s24)}
+.paper{background:var(--surface);border:1px solid var(--hairline);box-shadow:var(--paper)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:var(--r-sm);font-size:14px;z-index:50;max-width:90vw}
+.notice{border-left:2px solid var(--warning);background:var(--warning-soft);padding:var(--s12) var(--s16);font-size:14px;border-radius:0 var(--r-sm) var(--r-sm) 0}
+.notice.risk{border-color:var(--risk);background:var(--risk-soft)}
+.notice.ok{border-color:var(--ok);background:var(--ok-soft)}
+.notice.ai{border-color:var(--ai);background:var(--ai-soft)}
+
+.status-line{font-size:14px;display:flex;gap:8px;align-items:center;color:var(--ok)}
+.status-line.err{color:var(--risk)}
+.status-line.busy{color:var(--ink-secondary)}
+
+/* Screens */
+.screen{min-height:70vh}
+
+/* S01 landing */
+.hero{display:grid;grid-template-columns:55fr 45fr;gap:var(--s48);align-items:center;padding:var(--s96) 0 var(--s72)}
+.hero h1{font-family:var(--serif);font-size:clamp(38px,5vw,64px);letter-spacing:-.025em;line-height:1.08;font-weight:600}
+.hero .lede{margin-top:var(--s24);max-width:600px;color:var(--ink-secondary);font-size:17px}
+.hero .ctas{display:flex;gap:var(--s12);flex-wrap:wrap;margin-top:var(--s32)}
+.hero .fine{margin-top:var(--s16);font-size:13px;color:var(--ink-secondary)}
+.evidence-sheet{position:relative;background:var(--surface);border:1px solid var(--hairline);padding:var(--s32) var(--s24) var(--s24);transform:rotate(-.6deg);box-shadow:var(--paper)}
+.evidence-sheet .sheet-tag{position:absolute;top:12px;right:12px;font-size:12px;color:var(--ink-secondary);border:1px dashed var(--border-strong);padding:2px 8px;border-radius:var(--r-sm)}
+.evidence-sheet .top{display:flex;gap:var(--s12);align-items:center;justify-content:space-between;margin-bottom:var(--s16)}
+.evidence-sheet .concl{font-family:var(--serif);font-size:19px;line-height:1.6}
+.evidence-sheet .big{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--primary);font-variant-numeric:tabular-nums}
+.evidence-sheet .srcs{margin-top:var(--s24);display:grid;gap:var(--s8)}
+.evidence-sheet .srcs div{font-size:13px;color:var(--ink-secondary)}
+.thread-svg{width:100%;height:auto;display:block;margin-top:var(--s16)}
+.flow{display:flex;gap:0;align-items:center;margin:var(--s24) 0 var(--s16);position:relative;flex-wrap:wrap}
+.flow .step{flex:1;min-width:140px;padding-top:var(--s16);position:relative;font-weight:600}
+.flow .step::before{content:"";position:absolute;top:0;left:0;width:10px;height:10px;border-radius:50%;background:var(--primary)}
+.flow .step:last-child::before{background:var(--primary)}
+.flow .step span.n{display:block;font-family:var(--mono);font-size:12px;color:var(--ink-secondary);font-weight:500}
+.flow-line{position:absolute;left:0;right:0;top:4px;height:2px;background:var(--primary);opacity:.6}
+.values{display:grid;gap:0;margin-top:var(--s24)}
+.value-row{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:var(--s24);align-items:center;padding:var(--s16) 0;border-bottom:1px solid var(--hairline)}
+.value-row p{font-family:var(--serif);font-size:18px;line-height:1.6}
+.value-row svg{width:100%;height:auto}
+.report-pair{position:relative;height:340px;max-width:460px}
+.report-pair .sheet-a,.report-pair .sheet-b{position:absolute;width:300px;height:330px;padding:24px;border:1px solid var(--hairline);background:var(--surface);box-shadow:var(--paper)}
+.report-pair .sheet-a{left:0;top:0;transform:rotate(-1deg)}
+.report-pair .sheet-b{left:130px;top:24px;transform:rotate(1.2deg);background:var(--surface-raised)}
+.report-pair h3{font-family:var(--serif);font-size:18px;margin-bottom:12px}
+.report-pair ul{margin:0;padding:0;list-style:none;font-size:14px;color:var(--ink-secondary)}
+.report-pair li{padding:6px 0;border-bottom:1px solid var(--hairline)}
+.trust{display:flex;flex-wrap:wrap;gap:var(--s16) var(--s32);border-top:1px solid var(--hairline);padding-top:var(--s24);font-size:15px;color:var(--ink-secondary)}
+
+/* S02 sample project */
+.proj-head{padding:var(--s48) 0 var(--s24);display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--s48);align-items:start;border-bottom:1px solid var(--hairline)}
+.proj-head h1{font-family:var(--serif);font-size:clamp(28px,3vw,38px)}
+.proj-head .goal{font-family:var(--serif);font-size:18px;margin-top:var(--s16);max-width:640px}
+.proj-head .meta{margin-top:var(--s12);color:var(--ink-secondary);font-size:14px}
+.proj-head .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--s16)}
+.proj-head .ctas{display:flex;gap:var(--s12);flex-wrap:wrap;margin-top:var(--s24)}
+.grid-8-4{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--s48);padding:var(--s32) 0 var(--s72)}
+.aside-head{font-weight:600;font-size:16px;margin-bottom:var(--s8)}
+.readiness{border-top:2px solid var(--primary);padding-top:var(--s16)}
+.readiness .r-row{display:flex;justify-content:space-between;gap:var(--s12);padding:var(--s12) 0;border-bottom:1px solid var(--hairline);font-size:15px}
+.readiness .r-row .mono{font-weight:600}
+.timeline .t-row{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:var(--s16);padding:var(--s16) 0;border-bottom:1px solid var(--hairline);align-items:start}
+.timeline .t-row .date{font-family:var(--mono);font-size:14px;color:var(--ink-secondary)}
+.timeline .t-row .t-title{font-weight:600}
+.timeline .t-row .t-meta{font-size:13px;color:var(--ink-secondary)}
+.sec-title{font-size:18px;font-weight:650;margin:var(--s32) 0 var(--s12)}
+.fake-tag{font-size:13px;color:var(--ink-secondary)}
+
+/* S03 workbench */
+.boundary{display:flex;gap:var(--s16);align-items:center;flex-wrap:wrap;padding:var(--s12) 0;border-bottom:1px solid var(--hairline);font-size:14px;color:var(--ink-secondary)}
+.boundary .lock{width:14px;height:14px;flex:0 0 auto}
+.proj-list .p-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:var(--s16);padding:var(--s24) 0;border-bottom:1px solid var(--hairline);align-items:center}
+.proj-list .p-row h3{font-size:18px;font-family:var(--serif)}
+.proj-list .p-row .sub{font-size:14px;color:var(--ink-secondary);margin-top:4px}
+.empty{padding:var(--s72) 0;text-align:left;display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--s32);align-items:center}
+.empty .blank{height:120px;border:1px dashed var(--border-strong);background:var(--surface);position:relative}
+.empty .blank::before,.empty .blank::after{content:"";position:absolute;left:16px;right:16px;height:2px;background:var(--hairline)}
+.empty .blank::before{top:40px}.empty .blank::after{top:70px;right:50px}
+.empty h2{font-family:var(--serif);font-size:28px}
+.empty p{margin-top:8px;color:var(--ink-secondary)}
+.backup{margin-top:var(--s48);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s16);align-items:center;padding:var(--s24) 0;border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+.backup p.muted{margin-top:4px;font-size:14px}
+
+/* S04 project detail */
+.detail-title{display:grid;grid-template-columns:2px minmax(0,1fr);gap:var(--s16);padding:var(--s48) 0 var(--s24);border-bottom:1px solid var(--hairline)}
+.detail-title .thread{background:var(--primary);min-height:100%}
+.detail-title h1{font-family:var(--serif);font-size:clamp(28px,3vw,38px)}
+.detail-title .hyp{font-family:var(--serif);font-size:19px;line-height:1.7;margin-top:var(--s16);max-width:680px}
+.detail-title .ctas{display:flex;gap:var(--s12);flex-wrap:wrap;margin-top:var(--s24)}
+.missing-note{font-size:14px;color:var(--warning);margin-top:4px;display:flex;gap:6px;align-items:center}
+
+/* S05 activity capture */
+.capture{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--s48);padding:var(--s32) 0 var(--s72);align-items:start}
+.capture form{display:grid;gap:var(--s48)}
+.fsec{display:grid;gap:var(--s16);border-top:1px solid var(--hairline);padding-top:var(--s24)}
+.fsec h2{font-size:18px;font-weight:650}
+.fsec .hint{font-size:14px;color:var(--ink-secondary);margin-top:-8px}
+.field{display:grid;gap:6px}
+.field label,.field .lab{font-size:15px;font-weight:600}
+.field .help{font-size:13px;color:var(--ink-secondary)}
+.input,.textarea{width:100%;background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-sm);padding:12px 14px;font:inherit;font-size:16px;color:var(--ink);min-height:44px}
+.input:focus,.textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--focus);outline:none}
+.textarea{min-height:120px;line-height:1.75}
+.input.mono{font-family:var(--mono)}
+.form-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s16)}
+.measure{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.4fr);gap:var(--s16);align-items:end}
+.calc{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--ink);white-space:nowrap;padding-bottom:10px}
+.drop{border:1px dashed var(--border-strong);padding:var(--s16);display:grid;grid-template-columns:96px minmax(0,1fr);gap:var(--s16);align-items:center;background:var(--surface)}
+.drop .ph{width:96px;height:72px;border:1px dashed var(--border-strong);display:grid;place-items:center;font-size:12px;color:var(--ink-secondary);text-align:center}
+.drop .ph.has{border-style:solid;background:var(--surface-raised)}
+.consent{display:grid;gap:var(--s12)}
+.consent label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--s12);align-items:start;cursor:pointer;font-size:15px}
+.consent input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--primary)}
+.consent .exp{grid-column:2;font-size:13px;color:var(--ink-secondary);margin-top:-6px}
+.basket{position:sticky;top:24px;border-top:2px solid var(--primary);padding-top:var(--s16)}
+.basket .b-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--hairline);font-size:15px}
+.basket .b-row .mono{font-weight:600}
+.basket .thread-v{position:absolute;left:0;top:64px;bottom:72px;width:2px;background:var(--primary)}
+.basket .b-wrap{position:relative;padding-left:14px}
+.bar-mobile{display:none}
+
+/* S06 evidence review */
+.review-head{display:flex;justify-content:space-between;gap:var(--s16);align-items:center;flex-wrap:wrap;padding:var(--s24) 0 var(--s16);border-bottom:1px solid var(--hairline)}
+.review-head h1{font-family:var(--serif);font-size:26px}
+.tabs{display:flex;gap:var(--s16);flex-wrap:wrap}
+.tabs button{background:none;border:0;padding:10px 0;min-height:44px;cursor:pointer;color:var(--ink-secondary);border-bottom:2px solid transparent;font-size:15px}
+.tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--primary);font-weight:600}
+.ai-band{margin-top:var(--s16);display:flex;gap:var(--s16);align-items:center;flex-wrap:wrap;justify-content:space-between;padding:var(--s12) var(--s16);background:var(--ai-soft);border-left:2px solid var(--ai);font-size:14px}
+.ai-band .dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ai);margin-right:4px;opacity:.25;animation:dot 1.2s infinite}
+.ai-band .dots span:nth-child(2){animation-delay:.2s}
+.ai-band .dots span:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,100%{opacity:.25}40%{opacity:1}}
+.ai-band.down{background:var(--warning-soft);border-color:var(--warning)}
+.ai-band .ai-controls{display:flex;gap:8px;flex-wrap:wrap}
+.review-grid{display:grid;grid-template-columns:280px minmax(0,1fr) 360px;gap:0;padding:var(--s24) 0 var(--s72);min-height:560px}
+.claim-index{border-right:1px solid var(--hairline);padding-right:var(--s16)}
+.claim-item{display:block;width:100%;text-align:left;background:transparent;border:0;border-left:2px solid transparent;padding:var(--s12) var(--s12) var(--s12) var(--s16);min-height:72px;cursor:pointer;border-bottom:1px solid var(--hairline)}
+.claim-item:hover{background:var(--surface-raised)}
+.claim-item[aria-pressed="true"]{border-left-color:var(--primary);background:var(--surface-raised)}
+.claim-item .ct{font-size:15px;line-height:1.55;margin-bottom:6px}
+.claim-item .cm{font-size:12px;color:var(--ink-secondary)}
+.editor{padding:0 var(--s32);min-width:0}
+.editor .kicker{font-size:13px;color:var(--ink-secondary);display:flex;gap:var(--s12);align-items:center;justify-content:space-between;flex-wrap:wrap}
+.editor h2{font-family:var(--serif);font-size:24px;margin:var(--s16) 0 var(--s12)}
+.editor .claim-text{font-family:var(--serif);font-size:23px;line-height:1.6;margin:var(--s16) 0 var(--s24);max-width:640px}
+.check-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--hairline);margin-bottom:var(--s24)}
+.check-list div{padding:12px 0;border-bottom:1px solid var(--hairline);font-size:14px}
+.check-list div span{display:block;color:var(--ink-secondary);font-size:12px}
+.check-list div b{font-family:var(--mono);font-weight:600;font-size:16px}
+.editor .actions{display:flex;gap:var(--s16);align-items:center;flex-wrap:wrap;margin-top:var(--s24)}
+.editor .reason{font-size:14px;color:var(--warning);margin-top:var(--s12)}
+.editor .seal-wrap{min-height:36px;display:flex;align-items:center}
+.thread-mid{margin-top:var(--s24);height:80px}
+.sources{border-left:1px solid var(--hairline);padding-left:var(--s24);min-width:0}
+.sources h2{font-size:18px;font-weight:650;margin-bottom:var(--s12)}
+.src-item{background:var(--surface-raised);padding:var(--s16);border-left:2px solid var(--primary);margin-bottom:var(--s16)}
+.src-item.dash{border-left-style:dashed;border-left-color:var(--warning)}
+.src-item.risk{border-left-color:var(--risk)}
+.src-item .meta{font-size:13px;color:var(--ink-secondary);display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.src-item blockquote{margin:0;font-family:var(--serif);font-size:15px;line-height:1.8}
+.src-item .scope{font-size:13px;margin-top:8px}
+.sheet-close{display:none}
+.review-mobile-back{display:none}
+
+/* S07 public card */
+.card-layout{display:grid;grid-template-columns:minmax(0,720px) 320px;gap:var(--s48);justify-content:space-between;padding:var(--s32) 0 var(--s72);align-items:start}
+.paper-page{padding:56px 56px 48px;min-height:900px;position:relative}
+.paper-page .brand-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink-secondary);padding-bottom:var(--s16);border-bottom:1px solid var(--hairline)}
+.paper-page .brand-row b{font-family:var(--serif);font-size:18px;color:var(--ink);font-weight:600}
+.paper-page h1{font-family:var(--serif);font-size:34px;line-height:1.25;margin-top:var(--s32);letter-spacing:-.015em}
+.paper-page .sub{font-size:14px;color:var(--ink-secondary);margin-top:var(--s12)}
+.paper-page .lead{font-family:var(--serif);font-size:17px;line-height:1.8;margin-top:var(--s24);max-width:560px}
+.p-block{margin-top:var(--s32);display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--s16);padding-top:var(--s16);border-top:1px solid var(--hairline)}
+.p-block h3{font-size:14px;font-weight:650;color:var(--ink-secondary)}
+.p-block p{font-family:var(--serif);font-size:16px;line-height:1.8}
+.p-block blockquote{margin:0;font-family:var(--serif);font-size:17px;line-height:1.8}
+.p-block .attr{font-size:13px;color:var(--ink-secondary);margin-top:6px}
+.big-num{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--primary)}
+.marg{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--primary);background:none;border:0;cursor:pointer;padding:4px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px;vertical-align:baseline}
+.paper-foot{position:absolute;left:56px;right:56px;bottom:32px;font-size:12px;color:var(--ink-secondary);border-top:1px solid var(--hairline);padding-top:var(--s12);display:flex;justify-content:space-between;gap:var(--s16);flex-wrap:wrap}
+.paper-edge{position:absolute;right:-180px;top:120px;width:150px;font-size:12px;color:var(--ink-secondary)}
+.control{border-top:2px solid var(--primary);padding-top:var(--s16);display:grid;gap:var(--s12)}
+.control .c-row{display:flex;justify-content:space-between;font-size:15px;padding:8px 0;border-bottom:1px solid var(--hairline)}
+.control .c-row .mono{font-weight:600}
+.control .links{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.seg{display:flex;gap:var(--s24);border-bottom:1px solid var(--hairline);margin-bottom:var(--s16)}
+.seg button{background:none;border:0;padding:10px 0;min-height:44px;cursor:pointer;color:var(--ink-secondary);border-bottom:2px solid transparent}
+.seg button[aria-current="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--primary)}
+
+/* S08 internal report */
+.report-wrap{display:grid;grid-template-columns:minmax(0,720px) 320px;gap:var(--s48);justify-content:space-between;padding:var(--s32) 0 var(--s72);align-items:start}
+.report-paper{padding:56px 56px 48px}
+.report-paper h1{font-family:var(--serif);font-size:30px}
+.report-paper h2{font-family:var(--serif);font-size:20px;margin:var(--s32) 0 var(--s12);padding-top:var(--s16);border-top:1px solid var(--hairline)}
+.report-paper p,.report-paper li{font-family:var(--serif);font-size:15px;line-height:1.8}
+.report-paper ul{margin:0;padding-left:20px}
+.r-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:var(--s8)}
+.r-table th,.r-table td{padding:10px 8px 10px 0;border-bottom:1px solid var(--hairline);text-align:left;vertical-align:top}
+.r-table th{font-weight:650;color:var(--ink-secondary);font-size:13px}
+.r-table td.num,.r-table th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.appendix{border-left:2px solid var(--primary);padding-left:var(--s16);background:var(--surface-raised);padding-top:var(--s12);padding-bottom:var(--s12)}
+.appendix .aid{font-family:var(--mono);font-size:12px;color:var(--ink-secondary)}
+.src-btn{background:none;border:0;color:var(--primary);font-family:var(--mono);font-size:13px;cursor:pointer;padding:6px 4px;min-height:44px;text-decoration:underline}
+
+/* Drawer (source) */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100%;background:var(--surface);border-left:1px solid var(--hairline);box-shadow:var(--paper);padding:var(--s24);z-index:40;overflow:auto}
+.drawer .d-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s12)}
+.drawer h2{font-family:var(--serif);font-size:20px}
+.drawer .d-body{margin-top:var(--s24);display:grid;gap:var(--s16)}
+.drawer .d-body p{font-family:var(--serif);font-size:16px;line-height:1.8;background:var(--surface-raised);padding:var(--s16);border-left:2px solid var(--primary)}
+.drawer .d-body .kv{display:grid;grid-template-columns:90px minmax(0,1fr);font-size:14px;gap:6px 12px}
+.drawer .d-body .kv span:nth-child(odd){color:var(--ink-secondary)}
+.scrim{position:fixed;inset:0;background:rgba(23,37,31,.22);z-index:30}
+
+/* S09 board */
+.board{display:grid;gap:var(--s48);padding:var(--s32) 0 var(--s72)}
+.board-block{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--s24);border-top:1px solid var(--hairline);padding-top:var(--s24)}
+.board-block h2{font-size:17px;font-weight:650}
+.board-block .demo{display:flex;flex-wrap:wrap;gap:var(--s16);align-items:center}
+.state-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s32)}
+.state-list .s-row{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--hairline);align-items:center;font-size:14px}
+.state-list .s-row span.d{color:var(--ink-secondary)}
+.thread-demo{display:grid;gap:var(--s16)}
+.thread-demo svg{width:100%;max-width:420px;height:auto}
+.mini-paper{width:160px;height:220px;background:var(--surface);border:1px solid var(--hairline);box-shadow:var(--paper);padding:12px;font-size:11px;color:var(--ink-secondary)}
+.mini-paper b{font-family:var(--serif);color:var(--ink);font-size:13px;display:block;margin-bottom:6px}
+.mini-paper.int{background:var(--surface-raised)}
+.field-demo{max-width:320px;display:grid;gap:6px}
+.field-demo .input.err{border-color:var(--risk)}
+.field-demo .err-msg{font-size:13px;color:var(--risk)}
+
+/* Mobile bars */
+@media (max-width:1280px){
+  .wrap{padding:0 24px}
+}
+@media (max-width:1024px){
+  .review-grid{grid-template-columns:240px minmax(0,1fr)}
+  .sources{position:fixed;left:0;right:0;bottom:0;max-height:70vh;overflow:auto;background:var(--surface);border-left:0;border-top:1px solid var(--hairline);padding:var(--s16) var(--s24) var(--s32);transform:translateY(105%);transition:transform 220ms ease-out;z-index:35;box-shadow:0 -8px 24px rgba(23,37,31,.12)}
+  .sources.open{transform:translateY(0)}
+  .sheet-close{display:inline-flex}
+  .basket{position:static}
+  .capture{grid-template-columns:minmax(0,1fr)}
+  .grid-8-4{grid-template-columns:minmax(0,1fr)}
+  .proj-head{grid-template-columns:minmax(0,1fr)}
+  .card-layout,.report-wrap{grid-template-columns:minmax(0,1fr)}
+  .control{max-width:720px}
+  .topnav nav{display:none}
+}
+@media (max-width:767px){
+  body{font-size:15px}
+  .wrap{padding:0 20px}
+  .hero{grid-template-columns:minmax(0,1fr);padding:48px 0 40px;gap:var(--s32)}
+  .hero h1{font-size:clamp(34px,10vw,44px)}
+  .hero .ctas .btn{width:100%}
+  .hero .ctas{display:grid;grid-template-columns:minmax(0,1fr)}
+  .evidence-sheet{transform:none}
+  .evidence-sheet .concl{font-size:17px}
+  .evidence-sheet .big{font-size:26px}
+  .flow{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s16);padding-left:24px}
+  .flow-line{display:none}
+  .flow .step{min-width:0;padding-top:0}
+  .flow .step::before{left:-24px;top:10px}
+  .value-row{grid-template-columns:minmax(0,1fr)}
+  .value-row svg{display:none}
+  .report-pair{height:320px}
+  .report-pair .sheet-a,.report-pair .sheet-b{width:250px}
+  .report-pair .sheet-b{left:110px}
+  .section{padding:40px 0}
+  .local-state{display:none}
+  .topnav .wrap{gap:var(--s16)}
+  .page-head{padding-top:var(--s24)}
+  .proj-list .p-row{grid-template-columns:minmax(0,1fr);gap:8px}
+  .proj-list .p-row .btn{justify-self:start}
+  .empty{grid-template-columns:minmax(0,1fr);gap:var(--s16)}
+  .backup{grid-template-columns:minmax(0,1fr)}
+  .ledger-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+  .ledger-row .sub{grid-column:1 / -1;order:3}
+  .detail-title{grid-template-columns:minmax(0,1fr)}
+  .detail-title .thread{display:none}
+  .form-two,.measure{grid-template-columns:minmax(0,1fr)}
+  .calc{font-size:20px}
+  .drop{grid-template-columns:minmax(0,1fr)}
+  .bar-mobile{display:flex;gap:var(--s12);position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--hairline);padding:var(--s12) 0 calc(var(--s12) + env(safe-area-inset-bottom));z-index:20;margin-top:var(--s24)}
+  .bar-mobile .btn{flex:1;min-height:44px}
+  .capture .basket .thread-v{display:none}
+  .review-grid{grid-template-columns:minmax(0,1fr);min-height:0}
+  .review-grid.detail-mode .claim-index{display:none}
+  .review-grid:not(.detail-mode) .editor,.review-grid:not(.detail-mode) .sources{display:none}
+  .claim-index{border-right:0;padding-right:0}
+  .editor{padding:0}
+  .review-mobile-back{display:inline-flex}
+  .review-grid .sources{display:none}
+  .review-grid .sources.open{display:block}
+  .check-list{grid-template-columns:minmax(0,1fr)}
+  .editor .actions{flex-direction:column;align-items:stretch}
+  .editor .actions .btn{width:100%}
+  .paper-page,.report-paper{padding:32px 24px 56px;min-height:0}
+  .paper-page h1,.report-paper h1{font-size:26px}
+  .p-block{grid-template-columns:minmax(0,1fr);gap:8px}
+  .paper-foot{left:24px;right:24px;position:static;margin-top:var(--s24)}
+  .paper-edge{position:static;width:auto;margin-top:var(--s16);right:auto;top:auto}
+  .card-layout .control{position:static}
+  .drawer{width:100%;top:auto;max-height:70vh;border-left:0;border-top:1px solid var(--hairline)}
+  .state-list{grid-template-columns:minmax(0,1fr)}
+  .board-block{grid-template-columns:minmax(0,1fr)}
+  .r-table{font-size:13px}
+  .r-table th,.r-table td{padding-right:4px}
+  .tabs{gap:var(--s12)}
+  .review-head{flex-direction:column;align-items:flex-start}
+  .topnav{height:auto}
+  .topnav .wrap{height:auto;padding-top:12px;padding-bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<!-- Review navigation (design review only; not product UI) -->
+<div class="review-bar" role="navigation" aria-label="评审导航">
+  <span class="lbl">评审导航</span>
+  <button type="button" data-review="S01" data-go="S01">S01 首页</button>
+  <button type="button" data-review="S02" data-go="S02">S02 示例项目</button>
+  <button type="button" data-review="S03" data-go="S03">S03 工作台</button>
+  <button type="button" data-review="S04" data-go="S04">S04 项目详情</button>
+  <button type="button" data-review="S05" data-go="S05">S05 活动记录</button>
+  <button type="button" data-review="S06" data-go="S06">S06 证据审核</button>
+  <button type="button" data-review="S07" data-go="S07">S07 公开成果卡</button>
+  <button type="button" data-review="S08" data-go="S08">S08 内部报告</button>
+  <button type="button" data-review="S09" data-go="S09">S09 组件与状态板</button>
+</div>
+
+<header class="topnav">
+  <div class="wrap">
+    <button type="button" class="brand" data-go="S01" aria-label="益迹 ImpactTrace 首页">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#156B5B" stroke-width="2"/><circle cx="14" cy="14" r="3" fill="#156B5B"/><path d="M4 7 C4 11 8 11 11 14" fill="none" stroke="#156B5B" stroke-width="2"/></svg>
+      <span>益迹 <small>ImpactTrace</small></span>
+    </button>
+    <nav aria-label="产品导航">
+      <button type="button" data-go="S02">示例项目</button>
+      <button type="button" data-go="S03">工作台</button>
+      <button type="button" data-go="S07">报告</button>
+    </nav>
+    <span class="local-state" style="margin-left:auto">数据保存在本机</span>
+    <button type="button" class="btn btn-secondary btn-sm" data-go="S02">查看示例</button>
+  </div>
+</header>
+
+<main>
+
+<!-- S01 首页 -->
+<section class="screen wrap" data-screen="S01" aria-label="S01 首页">
+  <div class="hero">
+    <div>
+      <h1>公益成果，不该靠回忆拼出来。</h1>
+      <p class="lede"><strong>每条公益结论都有出处。</strong>益迹把活动记录、参与者反馈和结果数据整理成一份有出处、可核验的公益报告。AI 只提出候选结论，你决定什么能写进报告。</p>
+      <div class="ctas">
+        <button type="button" class="btn btn-primary" data-go="S02">查看完整示例</button>
+        <button type="button" class="btn btn-secondary" data-go="S03">创建本机项目</button>
+      </div>
+      <p class="fine">示例数据只用于体验。本机项目仅保存在当前浏览器。</p>
+    </div>
+    <div class="evidence-sheet" aria-label="证据片段示意">
+      <span class="sheet-tag">合成示例项目</span>
+      <div class="top">
+        <span class="seal">✓ 已确认</span>
+        <span class="mono" style="font-size:13px;color:var(--ink-secondary)">2 条来源</span>
+      </div>
+      <p class="concl">完成行前与行后任务的 10 位参与者中，有 <span class="big">8 / 10</span> 位能独立完成视频通话。</p>
+      <svg class="thread-svg" viewBox="0 0 400 200" role="img" aria-label="两条来源连接到结论，一条实线已确认，一条虚线待补证">
+        <path d="M40 160 C120 160 150 60 250 60" fill="none" stroke="#156B5B" stroke-width="2"/>
+        <path d="M40 40 C120 40 150 110 250 110" fill="none" stroke="#8C661A" stroke-width="2" stroke-dasharray="6 5"/>
+        <circle cx="40" cy="160" r="5" fill="#156B5B"/>
+        <circle cx="40" cy="40" r="5" fill="#F8F7F1" stroke="#8C661A" stroke-width="2"/>
+        <circle cx="250" cy="60" r="5" fill="#156B5B"/>
+        <text x="58" y="164" font-size="13" fill="#52645B">测量记录 · 样本 10</text>
+        <text x="58" y="44" font-size="13" fill="#52645B">参与者反馈 · 匿名转述</text>
+      </svg>
+      <div class="srcs">
+        <div>测量记录 · 样本 10</div>
+        <div>参与者反馈 · 匿名转述</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="padding-top:0">
+    <div class="flow" aria-label="流程">
+      <div class="flow-line" aria-hidden="true"></div>
+      <div class="step"><span class="n">01</span>记录活动</div>
+      <div class="step"><span class="n">02</span>连上出处</div>
+      <div class="step"><span class="n">03</span>确认结论</div>
+      <div class="step"><span class="n">04</span>生成报告</div>
+    </div>
+    <div class="values">
+      <div class="value-row">
+        <p>不是让你写得更快，而是让每一个数字有来处。</p>
+        <svg viewBox="0 0 180 48" aria-hidden="true"><line x1="10" y1="24" x2="170" y2="24" stroke="#156B5B" stroke-width="2"/><circle cx="10" cy="24" r="5" fill="#156B5B"/><circle cx="170" cy="24" r="5" fill="#156B5B"/></svg>
+      </div>
+      <div class="value-row">
+        <p>不是让 AI 替你说，而是把查找、整理和校验放在同一个地方。</p>
+        <svg viewBox="0 0 180 48" aria-hidden="true"><line x1="10" y1="24" x2="170" y2="24" stroke="#A8B7AD" stroke-width="2" stroke-dasharray="6 5"/><circle cx="90" cy="24" r="6" fill="#F8F7F1" stroke="#8C661A" stroke-width="2"/></svg>
+      </div>
+      <div class="value-row">
+        <p>不是把敏感内容交给模型，而是先留在本机，再决定哪些可以公开。</p>
+        <svg viewBox="0 0 180 48" aria-hidden="true"><rect x="70" y="14" width="40" height="30" fill="none" stroke="#17251F" stroke-width="2"/><path d="M78 14 V8 a12 12 0 0 1 24 0 V14" fill="none" stroke="#17251F" stroke-width="2"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="padding-top:0">
+    <div class="eyebrow">报告</div>
+    <h2 style="font-family:var(--serif);font-size:28px;margin-bottom:var(--s24)">一份对外，一份对内。</h2>
+    <div class="report-pair" aria-label="报告纸张预览">
+      <div class="sheet-a">
+        <h3>公开成果卡</h3>
+        <ul><li>问题</li><li>行动</li><li>发生的变化</li><li>参与者声音</li></ul>
+      </div>
+      <div class="sheet-b">
+        <h3>内部证据报告</h3>
+        <ul><li>指标口径</li><li>来源附录</li><li>方法限制</li></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="trust section" style="padding-top:0;padding-bottom:var(--s72)">
+    <span>原始文件不出本机</span>
+    <span>AI 结论必须人工确认</span>
+    <span>公开版再次检查授权</span>
+    <span>旧报告保留版本</span>
+  </div>
+</section>
+
+<!-- S02 示例项目 -->
+<section class="screen wrap" data-screen="S02" aria-label="S02 示例项目" hidden>
+  <div class="crumb"><button type="button" data-go="S03">工作台</button><span aria-hidden="true">/</span><span>银龄数字课堂</span></div>
+  <div class="proj-head">
+    <div>
+      <h1>银龄数字课堂</h1>
+      <div class="tags"><span class="tag tag-ghost">示例项目</span><span class="tag st-muted">合成示例数据</span></div>
+      <p class="meta">向阳社区 · 2026 年 11 月至 12 月</p>
+      <p class="goal">让社区长者在三次陪伴课堂后，能独立完成视频通话和线上挂号。</p>
+      <div class="ctas">
+        <button type="button" class="btn btn-primary" data-go="S06">继续审核证据</button>
+        <button type="button" class="btn btn-secondary" data-go="S07">查看公开成果卡</button>
+      </div>
+    </div>
+    <div class="readiness" aria-label="证据准备度">
+      <p class="aside-head">证据准备度</p>
+      <div class="r-row"><span>待确认结论</span><span class="mono">3 条</span></div>
+      <div class="r-row"><span>待补证</span><span class="mono">1 条</span></div>
+      <div class="r-row"><span>隐私风险</span><span class="mono">1 项</span></div>
+      <div style="margin-top:var(--s16)">
+        <button type="button" class="btn btn-primary" data-go="S06" style="width:100%">审核这 3 条</button>
+        <p class="small muted" style="margin-top:8px">公开报告只会使用你确认过的结论。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-8-4">
+    <div>
+      <h2 class="sec-title">指标</h2>
+      <div class="ledger">
+        <div class="ledger-row"><span class="name">服务长者</span><span class="sub">3 场活动签到 · 目标 10 人</span><span class="val">12 人</span></div>
+        <div class="ledger-row"><span class="name">志愿时长</span><span class="sub">7 名志愿者记录</span><span class="val">24 小时</span></div>
+        <div class="ledger-row"><span class="name">独立完成视频通话</span><span class="sub">行前与行后任务 · 目标 70%<br><button type="button" class="btn-text small" data-src="s1">查看 3 条来源</button></span><span class="val">8 / 10 · 80%</span></div>
+        <div class="ledger-row is-missing"><span class="name">能独立完成线上挂号</span><span class="sub"><span class="missing-note">待补测量</span></span><span class="val" style="color:var(--ink-secondary)">未记录</span></div>
+      </div>
+
+      <h2 class="sec-title">活动时间线</h2>
+      <div class="timeline">
+        <div class="t-row"><span class="date">11-07</span><div><div class="t-title">通讯录与视频通话</div><div class="t-meta">6 位长者 · 3 名志愿者 · 8 小时 · 4 条证据</div></div><button type="button" class="btn btn-secondary btn-sm" data-go="S05">打开活动</button></div>
+        <div class="t-row"><span class="date">11-14</span><div><div class="t-title">线上挂号练习</div><div class="t-meta">6 位长者 · 2 名志愿者 · 8 小时 · 5 条证据</div></div><button type="button" class="btn btn-secondary btn-sm" data-go="S05">打开活动</button></div>
+        <div class="t-row"><span class="date">11-21</span><div><div class="t-title">一起完成一次真实操作</div><div class="t-meta">5 位长者 · 2 名志愿者 · 8 小时 · 3 条证据</div></div><button type="button" class="btn btn-secondary btn-sm" data-go="S05">打开活动</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- S03 工作台 -->
+<section class="screen wrap" data-screen="S03" aria-label="S03 项目工作台" hidden>
+  <div class="page-head">
+    <div>
+      <h1>我的项目</h1>
+      <p>只保存在这台设备，不自动同步。</p>
+    </div>
+    <div class="row-actions">
+      <button type="button" class="btn btn-primary" id="createProjectBtn">创建项目</button>
+      <button type="button" class="btn btn-secondary" id="importBtn">导入备份</button>
+    </div>
+  </div>
+  <div class="boundary">
+    <svg class="lock" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" fill="none" stroke="#52645B" stroke-width="1.5"/><path d="M4.5 6 V4 a2.5 2.5 0 0 1 5 0 V6" fill="none" stroke="#52645B" stroke-width="1.5"/></svg>
+    <span><b style="color:var(--ink)">本机数据</b> · 备份可以恢复项目和图片</span>
+    <button type="button" class="btn-text small" id="backupNow">立即备份</button>
+    <span class="status-line" id="listStatus" aria-live="polite" style="margin-left:auto"></span>
+  </div>
+
+  <div id="projectList" class="proj-list">
+    <div class="p-row">
+      <div>
+        <h3>银龄数字课堂</h3>
+        <div class="sub">向阳社区 · 2026.11.07 – 2026.12.05 · 最近记录 11-21 16:20</div>
+      </div>
+      <div>
+        <span class="tag st-warn">待确认 3 · 有 1 个隐私风险</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-go="S02">打开项目</button>
+    </div>
+    <div class="p-row">
+      <div>
+        <h3>周末河岸清洁</h3>
+        <div class="sub">草稿 · 最近记录 11-28 09:10</div>
+      </div>
+      <div>
+        <span class="tag st-muted">需要补充测量</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-go="S04">打开项目</button>
+    </div>
+  </div>
+
+  <div id="emptyState" class="empty" hidden>
+    <div class="blank" aria-hidden="true"></div>
+    <div>
+      <h2>还没有项目。</h2>
+      <p>先记录一场真正发生过的活动。</p>
+      <div class="row-actions" style="margin-top:var(--s24)">
+        <button type="button" class="btn btn-primary" data-go="S05">创建第一个项目</button>
+        <button type="button" class="btn btn-secondary" data-go="S02">看看示例项目</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:var(--s24)">
+    <button type="button" class="btn-text" id="toggleEmpty" aria-pressed="false">查看空项目状态</button>
+  </div>
+
+  <div class="backup">
+    <div>
+      <p><b>把本机数据带走</b></p>
+      <p class="muted">导出项目和图片。更换浏览器前先备份。</p>
+    </div>
+    <div class="row-actions">
+      <button type="button" class="btn btn-secondary" id="exportBackup">导出备份</button>
+      <button type="button" class="btn btn-secondary" id="importBackup">导入备份</button>
+    </div>
+  </div>
+</section>
+
+<!-- S04 项目详情 -->
+<section class="screen wrap" data-screen="S04" aria-label="S04 项目详情" hidden>
+  <div class="crumb"><button type="button" data-go="S03">工作台</button><span aria-hidden="true">/</span><span>银龄数字课堂</span></div>
+  <div class="detail-title">
+    <div class="thread" aria-hidden="true"></div>
+    <div>
+      <div class="row-actions" style="margin-bottom:8px"><span class="tag tag-ghost">本机项目</span><span class="tag st-muted">合成示例数据</span></div>
+      <h1>银龄数字课堂</h1>
+      <p class="hyp">假设：陪伴课堂之后，长者能在没有志愿者提示的情况下独立发起视频通话。</p>
+      <div class="ctas">
+        <button type="button" class="btn btn-primary" data-go="S05">记录活动</button>
+        <button type="button" class="btn btn-secondary" data-go="S06">审核证据</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-8-4">
+    <div>
+      <h2 class="sec-title">指标</h2>
+      <div class="ledger">
+        <div class="ledger-row"><span class="name">独立完成视频通话</span><span class="sub"><button type="button" class="btn-text small" data-src="s1">查看 3 条来源</button></span><span class="val">8 / 10 · 80%</span></div>
+        <div class="ledger-row"><span class="name">服务长者</span><span class="sub"><button type="button" class="btn-text small" data-src="s3">查看 3 条来源</button></span><span class="val">12 人</span></div>
+        <div class="ledger-row is-missing"><span class="name">线上挂号独立完成</span><span class="sub"><span class="missing-note">待补测量</span></span><span class="val" style="color:var(--ink-secondary)">未记录</span></div>
+      </div>
+
+      <h2 class="sec-title">活动</h2>
+      <div class="timeline">
+        <div class="t-row"><span class="date">11-21</span><div><div class="t-title">一起完成一次真实操作</div><div class="t-meta">5 位长者 · 2 名志愿者 · 8 小时 · 3 条证据</div></div><button type="button" class="btn btn-secondary btn-sm" data-go="S05">打开活动</button></div>
+        <div class="t-row"><span class="date">11-14</span><div><div class="t-title">线上挂号练习</div><div class="t-meta">6 位长者 · 2 名志愿者 · 8 小时 · 5 条证据</div></div><button type="button" class="btn btn-secondary btn-sm" data-go="S05">打开活动</button></div>
+      </div>
+    </div>
+    <aside class="readiness" aria-label="报告前的检查">
+      <p class="aside-head">报告前的检查</p>
+      <div class="r-row"><span>3 条结论等待确认</span><span class="mono">3</span></div>
+      <div class="r-row"><span>1 项指标缺少测量</span><span class="mono">1</span></div>
+      <div class="r-row"><span>1 张照片需要隐私处理</span><span class="mono">1</span></div>
+      <div style="margin-top:var(--s16);display:grid;gap:8px">
+        <button type="button" class="btn btn-primary" data-go="S06">开始审核</button>
+        <button type="button" class="btn btn-secondary" data-go="S06">查看缺失证据</button>
+      </div>
+      <p class="small muted" style="margin-top:12px">公开报告只使用已确认且有授权的结论。</p>
+    </aside>
+  </div>
+  <div class="bar-mobile">
+    <button type="button" class="btn btn-primary" data-go="S06">开始审核</button>
+  </div>
+</section>
+
+<!-- S05 活动记录 -->
+<section class="screen wrap" data-screen="S05" aria-label="S05 活动记录" hidden>
+  <div class="page-head">
+    <div>
+      <h1>记录活动</h1>
+      <p>先把发生的事留在本机，报告之后可以再整理。</p>
+    </div>
+    <div aria-live="polite" id="saveStatus" class="status-line">已保存到本机</div>
+  </div>
+
+  <div class="capture">
+    <form id="activityForm" onsubmit="return false">
+      <section class="fsec">
+        <h2>基本信息</h2>
+        <div class="field"><label for="actName">活动名称</label><input class="input" id="actName" value="第三场：一起完成一次真实操作"></div>
+        <div class="form-two">
+          <div class="field"><label for="actDate">日期</label><input class="input mono" id="actDate" value="2026-11-21"></div>
+          <div class="field"><label for="actPlace">地点</label><input class="input" id="actPlace" value="向阳社区活动室"></div>
+        </div>
+        <div class="field"><label for="actDesc">活动说明</label><input class="input" id="actDesc" value="志愿者一对一陪同学员完成一次视频通话。"></div>
+      </section>
+
+      <section class="fsec">
+        <h2>参与与时长</h2>
+        <div class="form-two">
+          <div class="field"><label for="people">参与者人数</label><input class="input mono" id="people" type="number" inputmode="numeric" value="5"></div>
+          <div class="field"><label for="vols">志愿者人数</label><input class="input mono" id="vols" type="number" inputmode="numeric" value="2"></div>
+          <div class="field"><label for="hours">志愿时长（小时）</label><input class="input mono" id="hours" type="number" inputmode="numeric" value="8"></div>
+          <div class="field"><label for="benef">受益人数</label><input class="input mono" id="benef" type="number" inputmode="numeric" value="5"></div>
+        </div>
+      </section>
+
+      <section class="fsec">
+        <h2>文字证据</h2>
+        <p class="hint">写原始记录，不要先写结论。</p>
+        <div class="field">
+          <label for="rawNote">原始记录</label>
+          <textarea class="textarea" id="rawNote">王阿姨第一次自己拨通孙女的视频电话。她在通讯录中找到了联系人，并按下了视频按钮。</textarea>
+          <span class="help">可以记下原话、观察或活动结果。</span>
+        </div>
+        <div class="row-actions"><button type="button" class="btn btn-secondary btn-sm" id="addNote">添加另一条记录</button></div>
+      </section>
+
+      <section class="fsec">
+        <h2>照片</h2>
+        <div class="drop">
+          <div class="ph" id="photoPh">未加入照片</div>
+          <div>
+            <label class="btn btn-secondary btn-sm" for="photoInput" style="cursor:pointer">选择照片</label>
+            <input type="file" id="photoInput" accept="image/*" class="sr">
+            <p class="small muted" id="photoInfo" style="margin-top:8px">照片留在本机。用于公开报告前会再次检查授权。</p>
+            <div class="row-actions" id="photoRow" style="margin-top:6px" hidden>
+              <span class="mono small" id="photoName"></span>
+              <span class="tag st-warn" id="photoRisk">隐私待处理</span>
+              <button type="button" class="btn-text small" id="removePhoto">移除</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="fsec">
+        <h2>测量</h2>
+        <div class="measure">
+          <div class="field"><label for="numer">指标</label><input class="input" id="metric" value="能独立完成视频通话" aria-label="指标名称"></div>
+          <div class="field"><label for="numer">分子</label><input class="input mono" id="numer" type="number" inputmode="numeric" value="8"></div>
+          <div class="field"><label for="denom">分母</label><input class="input mono" id="denom" type="number" inputmode="numeric" value="10"></div>
+          <div class="field"><span class="lab">计算预览</span><span class="calc" id="calc" aria-live="polite">8 / 10 = 80%</span></div>
+        </div>
+        <div class="field"><label for="sampleN">样本量</label><input class="input mono" id="sampleN" type="number" inputmode="numeric" value="10" style="max-width:160px"></div>
+        <div class="field"><label for="methodNote">方法说明</label><textarea class="textarea" id="methodNote" style="min-height:72px">行前与行后各做一次独立任务观察，记录是否无人提示完成视频通话。</textarea></div>
+      </section>
+
+      <section class="fsec">
+        <h2>授权</h2>
+        <div class="consent">
+          <label><input type="checkbox" checked id="cAi"><span>我可以将这段文字用于 AI 整理</span><span class="exp">仅在你点击“整理为候选结论”后发送。</span></label>
+          <label><input type="checkbox" checked id="cInternal"><span>我可以将它用于内部报告</span><span class="exp">内部报告不对外发布。</span></label>
+          <label><input type="checkbox" checked id="cPublic"><span>我可以将它用于公开报告</span><span class="exp">取消后，新生成的公开成果卡会排除这段内容。</span></label>
+          <label><input type="checkbox" id="cPhoto"><span>如果包含照片，我已取得公开授权</span><span class="exp">照片中可见的手机号需要先遮挡。</span></label>
+        </div>
+        <div id="revokeNotice" class="notice risk" hidden role="status">授权已撤回。旧报告保留历史状态，新报告生成时会排除使用此授权的内容。</div>
+        <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="checkbox" id="simFail"> 模拟保存失败（仅演示）</label>
+      </section>
+
+      <div class="row-actions" style="margin-top:var(--s8)">
+        <button type="button" class="btn btn-secondary" id="saveDraft">保存草稿</button>
+        <button type="button" class="btn btn-primary" id="finishRecord">完成记录</button>
+        <button type="button" class="btn btn-secondary" data-go="S06" id="aiBtn" hidden>整理为候选结论</button>
+      </div>
+      <p class="small muted" id="finishMsg" aria-live="polite" style="margin-top:8px"></p>
+    </form>
+
+    <aside class="basket" aria-label="这次记录里有什么">
+      <p class="aside-head">这次记录里有什么</p>
+      <div class="b-wrap">
+        <span class="thread-v" aria-hidden="true"></span>
+        <div class="b-row"><span>文字</span><span class="mono">2</span></div>
+        <div class="b-row"><span>照片</span><span class="mono" id="cntPhoto">0</span></div>
+        <div class="b-row"><span>测量</span><span class="mono">1</span></div>
+        <div class="b-row"><span>授权</span><span class="mono" id="cntConsent">3</span></div>
+      </div>
+      <p class="small" style="margin-top:12px;color:var(--warning)">还缺一条参与者反馈。 <button type="button" class="btn-text small" id="addFeedback">现在补充</button></p>
+      <p class="small muted" style="margin-top:12px">数据只保存在当前浏览器。</p>
+    </aside>
+  </div>
+  <div class="bar-mobile">
+    <button type="button" class="btn btn-secondary" id="saveDraftM">保存草稿</button>
+    <button type="button" class="btn btn-primary" id="finishRecordM">完成记录</button>
+  </div>
+</section>
+
+<!-- S06 证据审核 -->
+<section class="screen wrap" data-screen="S06" aria-label="S06 证据审核" hidden>
+  <div class="crumb"><button type="button" data-go="S04">项目</button><span aria-hidden="true">/</span><button type="button" data-go="S02">银龄数字课堂</button><span aria-hidden="true">/</span><span>证据审核</span></div>
+  <div class="review-head">
+    <div>
+      <h1>证据审核</h1>
+      <div class="tabs" role="group" aria-label="结论筛选" style="margin-top:8px">
+        <button type="button" aria-pressed="true" data-filter="all">全部</button>
+        <button type="button" aria-pressed="false" data-filter="pending">待确认</button>
+        <button type="button" aria-pressed="false" data-filter="confirmed">已确认</button>
+        <button type="button" aria-pressed="false" data-filter="need">待补证</button>
+        <button type="button" aria-pressed="false" data-filter="risk">高风险</button>
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary" data-go="S07" id="genBtn">生成公开成果卡</button>
+  </div>
+
+  <div class="ai-band" id="aiBand" role="status" aria-live="polite">
+    <span id="aiText">AI 已整理 4 条候选结论。每条候选都附有原文。最终是否采用由你决定。</span>
+    <span class="ai-controls">
+      <button type="button" class="btn btn-secondary btn-sm" id="aiProc">模拟 AI 处理中</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="aiDown">模拟 AI 不可用</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="aiOk">恢复</button>
+    </span>
+  </div>
+
+  <div class="review-grid" id="reviewGrid">
+    <nav class="claim-index" aria-label="结论列表"><div id="claimList"></div></nav>
+    <article class="editor" aria-labelledby="editorTitle">
+      <button type="button" class="btn btn-secondary btn-sm review-mobile-back" id="backList">返回列表</button>
+      <div class="kicker"><span>测量成果</span><span id="editorSeal"></span></div>
+      <h2 id="editorTitle">先看出处，再决定怎么表达。</h2>
+      <p class="claim-text" id="claimText"></p>
+      <div class="check-list" id="checkList"></div>
+      <p class="notice" id="noteBox" hidden></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="confirmBtn">确认这条结论</button>
+        <button type="button" class="btn btn-danger" id="excludeBtn">排除这条结论</button>
+        <button type="button" class="btn btn-secondary sheet-open" id="openSources">查看来源</button>
+      </div>
+      <p class="reason" id="reason" aria-live="polite"></p>
+      <p class="small" style="margin-top:var(--s16);color:var(--ink-secondary)">高风险或未授权内容不会进入公开成果卡。</p>
+      <p class="small" id="reviewStatus" aria-live="polite" style="margin-top:8px;color:var(--ok)"></p>
+    </article>
+    <aside class="sources" id="sources" aria-label="这句话从哪里来">
+      <div class="row-actions" style="justify-content:space-between"><h2>这句话从哪里来</h2><button type="button" class="btn btn-secondary btn-sm sheet-close" id="closeSources">关闭来源</button></div>
+      <div id="srcList"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- S07 公开成果卡 -->
+<section class="screen wrap" data-screen="S07" aria-label="S07 公开成果卡" hidden>
+  <div class="page-head" style="border-bottom:0;padding-bottom:0">
+    <div>
+      <h1>公开成果卡</h1>
+      <p>版本 v1 · 合成示例数据</p>
+    </div>
+    <div class="seg" role="group" aria-label="报告类型" style="border:0;margin:0">
+      <button type="button" aria-current="true">公开成果卡</button>
+      <button type="button" data-go="S08">资助方报告</button>
+    </div>
+  </div>
+  <div class="card-layout">
+    <article class="paper paper-page" id="publicPaper">
+      <div class="brand-row"><b>益迹</b><span>公开成果卡</span></div>
+      <h1>让长者第一次自己拨出视频通话</h1>
+      <p class="sub">银龄数字课堂 · 向阳社区 · 2026 年 11 月至 12 月</p>
+      <p class="lead">三次陪伴课堂之后，我们观察长者能否独立完成视频通话和线上挂号。以下为已确认的结论与出处。</p>
+      <div class="p-block"><h3>问题</h3><p>长者不敢操作智能设备，遇到视频通话和挂号会放弃。</p></div>
+      <div class="p-block"><h3>我们做了什么</h3><p>三次同伴陪伴课堂，每次 6 位长者，志愿者一对一练习。 <button type="button" class="marg" data-src="s2">来源 02</button></p></div>
+      <div class="p-block"><h3>发生的变化</h3><p><span class="big-num">8 / 10</span> 位参与者能独立完成视频通话。 <button type="button" class="marg" data-src="s1">来源 01</button></p></div>
+      <div class="p-block"><h3>匿名反馈</h3><blockquote>“以前总怕按错，现在能自己给孙女打视频了。”</blockquote><p class="attr">匿名转述 · 已授权</p></div>
+      <div class="p-block"><h3>方法限制</h3><p>样本量 10 人，非对照组；结果用于项目改进，不证明长期影响。</p></div>
+      <div class="paper-edge" aria-hidden="true">
+        <p>来源 01 · 行前/行后任务记录</p>
+        <p style="margin-top:12px">来源 02 · 活动日志</p>
+      </div>
+      <div class="paper-foot"><span>生成时间 2026-12-01 · 版本 v1</span><span>数据边界：仅含已确认且已授权的结论</span></div>
+    </article>
+
+    <aside class="control" aria-label="准备这份报告">
+      <p class="aside-head">准备这份报告</p>
+      <div class="c-row"><span>已确认结论</span><span class="mono">1 条</span></div>
+      <div class="c-row"><span>已授权来源</span><span class="mono" id="authCount">3 条</span></div>
+      <div class="c-row"><span>排除高风险内容</span><span class="mono">1 条</span></div>
+      <p class="small" id="consentStatus" style="color:var(--ink-secondary)"></p>
+      <div class="links">
+        <button type="button" class="btn-text small" data-src="s1">查看完整来源</button>
+        <button type="button" class="btn-text small" data-go="S06">编辑报告范围</button>
+        <button type="button" class="btn-text small" id="backupCard">下载备份</button>
+      </div>
+      <div class="row-actions" style="margin-top:var(--s16);display:grid;gap:8px">
+        <button type="button" class="btn btn-primary" id="downloadHtml">下载 HTML</button>
+        <button type="button" class="btn btn-secondary" id="printPdf">打印 PDF</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- S08 内部/资助方报告 -->
+<section class="screen wrap" data-screen="S08" aria-label="S08 内部报告" hidden>
+  <div class="page-head" style="border-bottom:0;padding-bottom:0">
+    <div>
+      <h1>项目证据报告</h1>
+      <p>银龄数字课堂 · 向阳社区 · 2026 年 11 月至 12 月 · 版本 v1 · 2026-12-01 生成</p>
+    </div>
+    <div class="seg" role="group" aria-label="报告类型" style="border:0;margin:0">
+      <button type="button" data-go="S07">公开成果卡</button>
+      <button type="button" aria-current="true">资助方报告</button>
+    </div>
+  </div>
+  <div class="report-wrap">
+    <article class="paper report-paper">
+      <h2 style="margin-top:0;border:0;padding-top:0">项目摘要</h2>
+      <p>项目围绕 10 位目标长者，在三次陪伴课堂中练习视频通话和线上挂号。本报告只收录已确认的结论；指标口径与来源见下方。</p>
+
+      <h2>指标与口径</h2>
+      <table class="r-table">
+        <thead><tr><th>指标</th><th class="num">实际值</th><th class="num">目标</th><th class="num">样本量</th><th>计算方式</th><th>来源活动</th></tr></thead>
+        <tbody>
+          <tr><td>独立完成视频通话</td><td class="num">80%</td><td class="num">70%</td><td class="num">10</td><td>8 / 10，行前与行后任务</td><td>11-07、11-21</td></tr>
+          <tr><td>服务长者</td><td class="num">12 人</td><td class="num">10 人</td><td class="num">12</td><td>3 场活动签到去重</td><td>11-07、11-14、11-21</td></tr>
+          <tr><td>线上挂号独立完成</td><td class="num">—</td><td class="num">—</td><td class="num">0</td><td>待行后测量</td><td>—</td></tr>
+        </tbody>
+      </table>
+
+      <h2>已确认结论</h2>
+      <ul>
+        <li>三场数字课堂已经完成。 <button type="button" class="src-btn" data-src="s3">[S-03]</button></li>
+        <li>8 / 10 位参与者能独立完成视频通话。 <button type="button" class="src-btn" data-src="s1">[S-01]</button></li>
+      </ul>
+
+      <h2>证据附录</h2>
+      <div class="appendix">
+        <p><span class="aid">S-01</span> 行前/行后任务记录 · 2026-11-07 至 11-21 · 授权：可用于公开报告</p>
+        <p style="margin-top:8px"><span class="aid">S-02</span> 活动日志 · 2026-11-21 · 授权：匿名转述，已授权</p>
+        <p style="margin-top:8px"><span class="aid">S-03</span> 活动签到与志愿者记录 · 2026-11-07 至 11-21 · 授权：仅限内部</p>
+        <p style="margin-top:8px"><span class="aid">S-04</span> 照片（第三场）· 2026-11-21 · 授权：未取得公开授权，仅限内部</p>
+      </div>
+
+      <h2>缺失证据和限制</h2>
+      <ul>
+        <li>线上挂号指标尚未完成行后测量。</li>
+        <li>10 人样本不能代表全部参与者。</li>
+        <li>“数字素养提升 75%”缺少前后测对照记录，未纳入结论。</li>
+        <li>本报告由项目团队整理，不是第三方审计。</li>
+      </ul>
+    </article>
+
+    <aside class="control" aria-label="报告说明">
+      <p class="aside-head">报告说明</p>
+      <p class="small muted">公开版会隐藏内部备注和未授权原文。</p>
+      <div class="c-row"><span>已确认结论</span><span class="mono">2 条</span></div>
+      <div class="c-row"><span>高风险来源</span><span class="mono">1 项</span></div>
+      <p class="notice risk small">存在未处理的隐私风险（照片中可见手机号）。该来源不会进入对外版本。</p>
+      <div class="row-actions" style="display:grid;gap:8px">
+        <button type="button" class="btn btn-primary" id="internalExport">导出内部版 HTML</button>
+        <button type="button" class="btn btn-secondary" data-go="S06">回到证据审核</button>
+      </div>
+      <p class="small" id="internalMsg" aria-live="polite" style="color:var(--ok)"></p>
+    </aside>
+  </div>
+</section>
+
+<!-- S09 组件与状态板 -->
+<section class="screen wrap" data-screen="S09" aria-label="S09 组件与状态板" hidden>
+  <div class="page-head">
+    <div>
+      <h1>组件与状态板</h1>
+      <p>供设计和开发验收使用，不是用户页面。每种状态同时包含文字和图形线索。</p>
+    </div>
+  </div>
+  <div class="board">
+    <div class="board-block">
+      <h2>按钮</h2>
+      <div class="demo">
+        <button type="button" class="btn btn-primary">主按钮</button>
+        <button type="button" class="btn btn-secondary">次按钮</button>
+        <button type="button" class="btn-text">文字按钮</button>
+        <button type="button" class="btn btn-danger">危险按钮</button>
+        <button type="button" class="btn btn-primary" disabled>禁用</button>
+      </div>
+    </div>
+    <div class="board-block">
+      <h2>输入</h2>
+      <div class="field-demo">
+        <label for="demoIn">活动名称</label>
+        <input class="input" id="demoIn" value="">
+        <span class="err-msg" role="alert">请填写活动名称。这是保存草稿时需要的内容。</span>
+      </div>
+    </div>
+    <div class="board-block">
+      <h2>结论状态</h2>
+      <div class="state-list">
+        <div class="s-row"><span class="tag st-pending">○ 待确认</span><span class="d">可确认，已有出处</span></div>
+        <div class="s-row"><span class="tag st-ok">✓ 已确认</span><span class="d">已盖印，可进入报告</span></div>
+        <div class="s-row"><span class="tag st-muted">× 已排除</span><span class="d">不进入任何报告</span></div>
+        <div class="s-row"><span class="tag st-warn">◌ 待补证</span><span class="d">缺少出处，不能确认</span></div>
+        <div class="s-row"><span class="tag st-warn">⊘ 缺授权</span><span class="d">未取得公开授权，仅限内部</span></div>
+        <div class="s-row"><span class="tag st-risk">▲ 高风险</span><span class="d">含个人信息，需先处理</span></div>
+      </div>
+    </div>
+    <div class="board-block">
+      <h2>数据与 AI 状态</h2>
+      <div class="state-list">
+        <div class="s-row"><span class="tag st-ok">已保存到本机</span><span class="d">本地记录可恢复</span></div>
+        <div class="s-row"><span class="tag st-risk">保存失败</span><span class="d">记录仍在本机，可导出草稿</span></div>
+        <div class="s-row"><span class="tag st-pending">AI 处理中</span><span class="d">三点依次亮起，草稿可继续编辑</span></div>
+        <div class="s-row"><span class="tag st-warn">AI 不可用</span><span class="d">记录已保存，可手动整理</span></div>
+        <div class="s-row"><span class="tag st-warn">授权已撤回</span><span class="d">新报告排除相关内容</span></div>
+        <div class="s-row"><span class="tag st-muted">空项目</span><span class="d">先记录一场真实活动</span></div>
+      </div>
+    </div>
+    <div class="board-block">
+      <h2>来源线</h2>
+      <div class="thread-demo">
+        <svg viewBox="0 0 420 60" role="img" aria-label="实线：已确认来源"><line x1="10" y1="30" x2="410" y2="30" stroke="#156B5B" stroke-width="2"/><circle cx="10" cy="30" r="5" fill="#156B5B"/><text x="20" y="18" font-size="12" fill="#52645B">实线：已确认</text></svg>
+        <svg viewBox="0 0 420 60" role="img" aria-label="虚线：待补证"><line x1="10" y1="30" x2="410" y2="30" stroke="#8C661A" stroke-width="2" stroke-dasharray="6 5"/><circle cx="10" cy="30" r="5" fill="#F8F7F1" stroke="#8C661A" stroke-width="2"/><text x="20" y="18" font-size="12" fill="#52645B">虚线：待补证</text></svg>
+        <svg viewBox="0 0 420 60" role="img" aria-label="氧化红：高风险来源"><line x1="10" y1="30" x2="410" y2="30" stroke="#A53C32" stroke-width="2"/><circle cx="10" cy="30" r="5" fill="#A53C32"/><text x="20" y="18" font-size="12" fill="#52645B">氧化红：高风险来源</text></svg>
+      </div>
+    </div>
+    <div class="board-block">
+      <h2>报告纸张</h2>
+      <div class="row-actions">
+        <div class="mini-paper"><b>公开版</b>成果卡 · 仅已确认、已授权内容</div>
+        <div class="mini-paper int"><b>内部版</b>证据附录 · 含来源编号与限制</div>
+      </div>
+    </div>
+    <div class="board-block">
+      <h2>加载、空与错误</h2>
+      <div class="demo">
+        <span class="status-line busy">正在核对原文和数字…</span>
+        <span class="status-line err">保存失败。记录仍安全保存在本机。</span>
+        <span class="status-line">已保存到本机</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Source drawer (shared) -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+  <div class="d-top">
+    <h2 id="drawerTitle">来源</h2>
+    <button type="button" class="btn btn-secondary btn-sm" id="drawerClose">关闭</button>
+  </div>
+  <div class="d-body" id="drawerBody"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+  // ---------- Screen routing ----------
+  var screens = Array.prototype.slice.call(document.querySelectorAll('[data-screen]'));
+  function show(id){
+    screens.forEach(function(s){ s.hidden = s.getAttribute('data-screen') !== id; });
+    document.querySelectorAll('[data-review]').forEach(function(b){
+      b.setAttribute('aria-current', b.getAttribute('data-review') === id ? 'true' : 'false');
+    });
+    closeDrawer();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Toast ----------
+  var toastEl = document.getElementById('toast'), toastTimer;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.hidden = true; }, 1800);
+  }
+
+  // ---------- Sources (drawer) ----------
+  var SOURCES = {
+    s1: { title:'来源 01 · 行前/行后任务记录', type:'测量记录', date:'2026-11-07 至 11-21', scope:'可用于公开报告', text:'行前任务 5 人完成；行后任务 5 人完成。8 人可在无人提示下发起视频通话。' },
+    s2: { title:'来源 02 · 活动日志', type:'活动日志', date:'2026-11-21', scope:'匿名转述，已授权', text:'王阿姨第一次自己拨通孙女的视频电话。她在通讯录中找到了联系人，并按下了视频按钮。' },
+    s3: { title:'来源 03 · 活动签到与志愿者记录', type:'活动记录', date:'2026-11-07 至 11-21', scope:'仅限内部', text:'三场活动签到与志愿者记录共 24 小时。签到人数已去重。' },
+    s4: { title:'来源 04 · 照片（第三场）', type:'照片', date:'2026-11-21', scope:'仅限内部 · 高风险', text:'照片中可见手机号。公开成果卡将隐藏原图。' }
+  };
+  var lastTrigger = null;
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function openDrawer(key, trigger){
+    var s = SOURCES[key]; if(!s) return;
+    lastTrigger = trigger || document.activeElement;
+    document.getElementById('drawerTitle').textContent = s.title;
+    document.getElementById('drawerBody').innerHTML =
+      '<p>' + esc(s.text) + '</p>' +
+      '<div class="kv"><span>证据类型</span><span>' + esc(s.type) + '</span><span>日期</span><span class="mono">' + esc(s.date) + '</span><span>授权</span><span>' + esc(s.scope) + '</span></div>' +
+      '<div class="row-actions"><button type="button" class="btn btn-secondary btn-sm" data-go="S06">查看完整活动记录</button></div>';
+    document.getElementById('drawer').hidden = false;
+    document.getElementById('scrim').hidden = false;
+    document.getElementById('drawerClose').focus();
+  }
+  function closeDrawer(){
+    var d = document.getElementById('drawer');
+    if(d.hidden) return;
+    d.hidden = true;
+    document.getElementById('scrim').hidden = true;
+    if(lastTrigger && document.body.contains(lastTrigger) && lastTrigger.offsetParent !== null) lastTrigger.focus();
+  }
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+  document.getElementById('scrim').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){ closeDrawer(); closeSheet(); }
+  });
+
+  // ---------- Claims (S06) ----------
+  var STATUS = {
+    'confirmed':     { label:'已确认',  icon:'✓', cls:'st-ok',   seal:'' },
+    'pending':       { label:'待确认',  icon:'○', cls:'st-pending', seal:'is-pending' },
+    'missing-auth':  { label:'缺授权',  icon:'⊘', cls:'st-warn', seal:'is-warn' },
+    'need-evidence': { label:'待补证',  icon:'◌', cls:'st-warn', seal:'is-warn' },
+    'high-risk':     { label:'高风险',  icon:'▲', cls:'st-risk', seal:'is-risk' },
+    'excluded':      { label:'已排除',  icon:'×', cls:'st-muted', seal:'' }
+  };
+  var claims = [
+    { id:'c1', text:'三场数字课堂已经完成。', status:'confirmed', sources:[
+        { type:'活动日志', date:'2026-11-21', scope:'可用于公开报告', text:'11 月 7 日、14 日、21 日三场活动记录均已保存，共 24 小时志愿时长。' } ] },
+    { id:'c2', text:'8 / 10 位参与者能独立完成视频通话。', status:'pending', sources:[
+        { type:'测量记录', date:'2026-11-21', scope:'可用于公开报告', text:'行前任务 5 人完成；行后任务 5 人完成。8 人可在无人提示下发起视频通话。' },
+        { type:'活动日志', date:'2026-11-21', scope:'匿名转述，已授权', text:'王阿姨第一次自己拨通孙女的视频电话。她在通讯录中找到了联系人，并按下了视频按钮。' } ] },
+    { id:'c3', text:'“以前总怕按错，现在能自己给孙女打视频了。”', status:'missing-auth', sources:[
+        { type:'活动日志', date:'2026-11-21', scope:'仅限内部', text:'王阿姨第一次自己拨通孙女的视频电话。她在通讯录中找到了联系人，并按下了视频按钮。' } ] },
+    { id:'c4', text:'数字素养提升 75%。', status:'need-evidence', sources:[] },
+    { id:'c5', text:'活动现场照片，用于宣传。', status:'high-risk', sources:[
+        { type:'照片', date:'2026-11-07', scope:'仅限内部 · 高风险', text:'照片中可见手机号。公开成果卡将隐藏原图。' } ] }
+  ];
+  var selectedId = 'c2', filter = 'all', justConfirmed = null;
+  var publicConsent = true;
+
+  function matchesFilter(c){
+    if(filter === 'all') return true;
+    if(filter === 'pending') return c.status === 'pending';
+    if(filter === 'confirmed') return c.status === 'confirmed';
+    if(filter === 'need') return c.status === 'need-evidence';
+    if(filter === 'risk') return c.status === 'high-risk' || c.status === 'missing-auth';
+    return true;
+  }
+  function tag(st){ var m = STATUS[st]; return '<span class="tag ' + m.cls + '"><span aria-hidden="true">' + m.icon + '</span>' + m.label + '</span>'; }
+  function sealHTML(st, animate){
+    var m = STATUS[st];
+    return '<span class="seal ' + m.seal + (animate ? ' seal-in' : '') + '">' + m.icon + ' ' + m.label + '</span>';
+  }
+
+  function renderClaims(){
+    var list = document.getElementById('claimList');
+    var visible = claims.filter(matchesFilter);
+    list.innerHTML = visible.map(function(c){
+      return '<button type="button" class="claim-item" aria-pressed="' + (c.id === selectedId) + '" data-claim="' + c.id + '">' +
+        '<div class="ct">' + esc(c.text) + '</div>' +
+        '<div class="cm">' + tag(c.status) + ' <span style="margin-left:6px">来源 ' + c.sources.length + ' 条</span></div></button>';
+    }).join('') || '<p class="muted small">这个筛选下没有结论。</p>';
+    renderEditor(false);
+  }
+
+  function renderEditor(animate){
+    var c = claims.filter(function(x){ return x.id === selectedId; })[0];
+    if(!c) return;
+    document.getElementById('claimText').textContent = c.text;
+    document.getElementById('editorSeal').innerHTML = sealHTML(c.status, animate);
+    var cards = [
+      ['来源', c.sources.length + ' 条'],
+      ['证据强度', c.sources.length ? (c.sources[0].type) : '无'],
+      ['样本', c.id === 'c2' ? '10 人' : (c.id === 'c4' ? '未记录' : '—')],
+      ['授权', c.sources.length ? (c.sources[0].scope) : '—']
+    ];
+    document.getElementById('checkList').innerHTML = cards.map(function(p){
+      return '<div><span>' + p[0] + '</span><b>' + esc(p[1]) + '</b></div>';
+    }).join('');
+
+    var reason = '', canConfirm = false, note = document.getElementById('noteBox');
+    if(c.status === 'pending'){ canConfirm = c.sources.length > 0; }
+    if(c.status === 'need-evidence'){ reason = '补充出处后才能确认。'; }
+    if(c.status === 'missing-auth'){ reason = '未取得公开授权，此内容只能用于内部报告。'; }
+    if(c.status === 'high-risk'){ reason = '照片中可见手机号，需先遮挡后再确认。'; }
+    if(c.status === 'confirmed'){ reason = '已确认，出处已连接。'; }
+    if(c.status === 'excluded'){ reason = '已排除，不进入任何报告。'; }
+    document.getElementById('confirmBtn').disabled = !canConfirm;
+    document.getElementById('excludeBtn').disabled = c.status === 'excluded' || c.status === 'confirmed';
+    document.getElementById('reason').textContent = reason;
+    if(c.status === 'need-evidence'){
+      note.hidden = false; note.className = 'notice';
+      note.textContent = '“数字素养提升 75%”缺少前后测对照记录。请补充测量或删除此结论。';
+    } else if(c.status === 'high-risk'){
+      note.hidden = false; note.className = 'notice risk';
+      note.textContent = '照片中可能包含个人信息。公开成果卡将隐藏原图。';
+    } else { note.hidden = true; }
+
+    var src = document.getElementById('srcList');
+    if(!c.sources.length){
+      src.innerHTML = '<div class="src-item dash"><div class="meta">没有找到原文出处</div><blockquote>尚无原文可以引用。请补充记录后再确认。</blockquote></div>';
+    } else {
+      src.innerHTML = c.sources.map(function(s, i){
+        var risk = /风险/.test(s.scope), auth = /仅限内部/.test(s.scope) && !/风险/.test(s.scope);
+        return '<div class="src-item' + (risk ? ' risk' : '') + '"><div class="meta"><span>来源 ' + (i+1) + '</span><span>' + esc(s.type) + '</span><span class="mono">' + esc(s.date) + '</span></div>' +
+          '<blockquote>' + esc(s.text) + '</blockquote>' +
+          '<p class="scope">' + (risk ? '<span class="tag st-risk">▲ ' : (auth ? '<span class="tag st-warn">⊘ ' : '<span class="tag st-ok">✓ ')) + esc(s.scope) + '</span></p></div>';
+      }).join('');
+      if(c.status === 'high-risk'){
+        src.innerHTML += '<p class="notice risk small">照片中可见手机号。公开成果卡将隐藏原图。</p>';
+      }
+    }
+    if(!publicConsent && c.id === 'c2'){
+      src.innerHTML += '<p class="notice risk small">授权已撤回：此结论的部分来源不再用于新的公开报告。</p>';
+    }
+  }
+
+  function setAi(state){
+    var band = document.getElementById('aiBand'), text = document.getElementById('aiText');
+    band.classList.toggle('down', state === 'down');
+    if(state === 'processing'){
+      text.innerHTML = '正在核对原文和数字… <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>';
+      clearTimeout(setAi.t); setAi.t = setTimeout(function(){ setAi('ok'); }, 2400);
+    } else if(state === 'down'){
+      clearTimeout(setAi.t);
+      text.innerHTML = 'AI 暂时不可用。记录已保存在本机，可以继续手动整理。 <button type="button" class="btn btn-secondary btn-sm" id="manualAdd">手动添加候选结论</button>';
+      document.getElementById('manualAdd').addEventListener('click', function(){ toast('已添加手动草稿，请补充出处后再确认'); });
+    } else {
+      clearTimeout(setAi.t);
+      text.textContent = 'AI 已整理 4 条候选结论。每条候选都附有原文。最终是否采用由你决定。';
+    }
+  }
+
+  // Mobile sheet for sources
+  var sheetEl = document.getElementById('sources');
+  function openSheet(){ sheetEl.classList.add('open'); }
+  function closeSheet(){ sheetEl.classList.remove('open'); }
+  document.getElementById('openSources').addEventListener('click', openSheet);
+  document.getElementById('closeSources').addEventListener('click', closeSheet);
+
+  document.getElementById('claimList').addEventListener('click', function(e){
+    var b = e.target.closest('[data-claim]'); if(!b) return;
+    selectedId = b.getAttribute('data-claim');
+    document.getElementById('reviewGrid').classList.add('detail-mode');
+    renderClaims();
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('backList').addEventListener('click', function(){
+    document.getElementById('reviewGrid').classList.remove('detail-mode');
+    closeSheet();
+  });
+  document.querySelectorAll('[data-filter]').forEach(function(b){
+    b.addEventListener('click', function(){
+      filter = b.getAttribute('data-filter');
+      document.querySelectorAll('[data-filter]').forEach(function(x){
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      renderClaims();
+    });
+  });
+  document.getElementById('confirmBtn').addEventListener('click', function(){
+    var c = claims.filter(function(x){ return x.id === selectedId; })[0];
+    if(!c || c.status !== 'pending' || !c.sources.length) return;
+    c.status = 'confirmed';
+    justConfirmed = c.id;
+    renderClaims();
+    var seal = document.querySelector('#editorSeal .seal');
+    if(seal) seal.classList.add('seal-in');
+    document.getElementById('reviewStatus').textContent = '已确认，出处已连接到公开成果卡。';
+    document.getElementById('reason').textContent = '已确认，出处已连接。';
+  });
+  document.getElementById('excludeBtn').addEventListener('click', function(){
+    var c = claims.filter(function(x){ return x.id === selectedId; })[0];
+    if(!c) return;
+    if(!window.confirm('排除后，这条结论不会进入任何报告。确定排除吗？')) return;
+    c.status = 'excluded';
+    renderClaims();
+    document.getElementById('reviewStatus').textContent = '已排除这条结论。';
+  });
+  document.getElementById('aiProc').addEventListener('click', function(){ setAi('processing'); });
+  document.getElementById('aiDown').addEventListener('click', function(){ setAi('down'); });
+  document.getElementById('aiOk').addEventListener('click', function(){ setAi('ok'); });
+
+  // ---------- Consent & public card ----------
+  function refreshConsent(){
+    var authed = publicConsent ? 3 : 1;
+    document.getElementById('authCount').textContent = authed + ' 条';
+    document.getElementById('consentStatus').textContent = publicConsent
+      ? '所有已确认结论的授权均有效。' : '授权已撤回。新版本将排除使用此授权的内容；旧报告保留历史状态。';
+    document.getElementById('consentStatus').style.color = publicConsent ? 'var(--ink-secondary)' : 'var(--risk)';
+  }
+  document.getElementById('cPublic').addEventListener('change', function(e){
+    publicConsent = e.target.checked;
+    document.getElementById('revokeNotice').hidden = publicConsent;
+    document.getElementById('cntConsent').textContent = document.querySelectorAll('.consent input:checked').length;
+    refreshConsent();
+  });
+  document.getElementById('downloadHtml').addEventListener('click', function(){
+    downloadHtml();
+  });
+  function downloadHtml(){
+    var css = document.querySelector('style').textContent;
+    var paper = document.getElementById('publicPaper').outerHTML;
+    var html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>益迹 公开成果卡</title><style>' + css +
+      '</style></head><body style="background:var(--canvas)"><main class="wrap" style="padding:32px">' + paper + '</main></body></html>';
+    var blob = new Blob([html], { type:'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = '益迹-公开成果卡.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    toast('公开成果卡已下载');
+  }
+  document.getElementById('printPdf').addEventListener('click', function(){ window.print(); });
+  document.getElementById('backupCard').addEventListener('click', function(){ toast('备份已保存到本机'); });
+  document.getElementById('internalExport').addEventListener('click', function(){
+    document.getElementById('internalMsg').textContent = '内部版已生成，未包含未授权原文。';
+  });
+
+  // ---------- S03 workbench ----------
+  document.getElementById('toggleEmpty').addEventListener('click', function(e){
+    var on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
+    e.currentTarget.textContent = on ? '返回项目列表' : '查看空项目状态';
+    document.getElementById('projectList').hidden = on;
+    document.getElementById('emptyState').hidden = !on;
+  });
+  document.getElementById('createProjectBtn').addEventListener('click', function(){
+    document.getElementById('listStatus').textContent = '已保存到本机';
+    toast('请先在 S05 记录一场活动，项目会保存在本机');
+  });
+  document.getElementById('importBtn').addEventListener('click', function(){ toast('导入备份需要选择一个备份文件'); });
+  document.getElementById('importBackup').addEventListener('click', function(){ toast('导入备份需要选择一个备份文件'); });
+  function exportBackup(){
+    var data = { schema:'impacttrace-demo-backup', note:'合成示例数据', projects:[{ name:'银龄数字课堂', synthetic:true }] };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = '益迹-备份-示例.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    document.getElementById('listStatus').textContent = '备份已保存到本机';
+    toast('备份文件已下载');
+  }
+  document.getElementById('exportBackup').addEventListener('click', exportBackup);
+  document.getElementById('backupNow').addEventListener('click', exportBackup);
+
+  // ---------- S05 activity capture ----------
+  var statusEl = document.getElementById('saveStatus'), saveTimer, failMode = false;
+  function setSaveStatus(kind){
+    if(kind === 'busy'){ statusEl.className = 'status-line busy'; statusEl.textContent = '正在保存到本机'; }
+    else if(kind === 'fail'){ statusEl.className = 'status-line err'; statusEl.textContent = '保存失败。记录仍安全保存在本机，可以导出草稿后重试。'; }
+    else { statusEl.className = 'status-line'; statusEl.textContent = '已保存到本机'; }
+  }
+  function autoSave(){
+    setSaveStatus('busy');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){
+      setSaveStatus(document.getElementById('simFail').checked ? 'fail' : 'ok');
+    }, 600);
+  }
+  function calc(){
+    var n = parseFloat(document.getElementById('numer').value), d = parseFloat(document.getElementById('denom').value);
+    var out = document.getElementById('calc');
+    if(!d || isNaN(n) || isNaN(d)){ out.textContent = '请填写分子和分母'; return; }
+    out.textContent = n + ' / ' + d + ' = ' + Math.round(n / d * 100) + '%';
+  }
+  document.getElementById('numer').addEventListener('input', function(){ calc(); autoSave(); });
+  document.getElementById('denom').addEventListener('input', function(){ calc(); autoSave(); });
+  document.getElementById('activityForm').addEventListener('input', function(e){
+    if(e.target.id !== 'numer' && e.target.id !== 'denom') autoSave();
+  });
+  document.getElementById('photoInput').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f){ return; }
+    var row = document.getElementById('photoRow');
+    document.getElementById('photoName').textContent = f.name;
+    row.hidden = false;
+    var ph = document.getElementById('photoPh');
+    ph.classList.add('has'); ph.textContent = '已选择';
+    document.getElementById('cntPhoto').textContent = '1';
+    document.getElementById('photoInfo').textContent = '照片留在本机。请确认已取得公开授权，并遮挡可见的手机号。';
+    autoSave();
+  });
+  document.getElementById('removePhoto').addEventListener('click', function(){
+    document.getElementById('photoInput').value = '';
+    document.getElementById('photoRow').hidden = true;
+    var ph = document.getElementById('photoPh');
+    ph.classList.remove('has'); ph.textContent = '未加入照片';
+    document.getElementById('cntPhoto').textContent = '0';
+    autoSave();
+  });
+  document.getElementById('cAi').addEventListener('change', function(){ updateConsentCount(); });
+  document.getElementById('cInternal').addEventListener('change', function(){ updateConsentCount(); });
+  document.getElementById('cPhoto').addEventListener('change', function(){ updateConsentCount(); });
+  function updateConsentCount(){
+    document.getElementById('cntConsent').textContent = document.querySelectorAll('.consent input:checked').length;
+  }
+  document.getElementById('simFail').addEventListener('change', function(){ failMode = this.checked; });
+  function saveDraft(){
+    setSaveStatus(document.getElementById('simFail').checked ? 'fail' : 'ok');
+    document.getElementById('finishMsg').textContent = document.getElementById('simFail').checked
+      ? '草稿未能同步，但记录已安全保存在本机。' : '草稿已保存到本机。';
+  }
+  function finishRecord(){
+    var ok = document.getElementById('cPublic').checked || document.getElementById('cInternal').checked;
+    if(!ok){ document.getElementById('finishMsg').textContent = '完成记录需要至少一项授权。请勾选授权后再完成。'; document.getElementById('cPublic').focus(); return; }
+    if(document.getElementById('simFail').checked){ setSaveStatus('fail'); document.getElementById('finishMsg').textContent = '保存失败，记录仍安全保存在本机。'; return; }
+    setSaveStatus('ok');
+    document.getElementById('finishMsg').textContent = '记录已完成并保存到本机。可以整理为候选结论。';
+    document.getElementById('aiBtn').hidden = false;
+  }
+  document.getElementById('saveDraft').addEventListener('click', saveDraft);
+  document.getElementById('saveDraftM').addEventListener('click', saveDraft);
+  document.getElementById('finishRecord').addEventListener('click', finishRecord);
+  document.getElementById('finishRecordM').addEventListener('click', finishRecord);
+  document.getElementById('addNote').addEventListener('click', function(){
+    var n = document.getElementById('rawNote');
+    n.focus(); n.setSelectionRange(n.value.length, n.value.length);
+    toast('请在文字框里写下另一条记录');
+  });
+  document.getElementById('addFeedback').addEventListener('click', function(){ toast('请在文字证据中补充参与者反馈'); });
+
+  // ---------- Entry & wiring ----------
+  document.addEventListener('click', function(e){
+    var g = e.target.closest('[data-go]');
+    if(g){
+      e.preventDefault();
+      var target = g.getAttribute('data-go');
+      if(target === 'S06'){ renderClaims(); }
+      if(g.id === 'genBtn' && publicConsent === false){ toast('授权已撤回，新版本会排除相关内容'); }
+      show(target);
+      return;
+    }
+    var s = e.target.closest('[data-src]');
+    if(s){ e.preventDefault(); openDrawer(s.getAttribute('data-src'), s); }
+  });
+  // Initial state
+  renderClaims();
+  refreshConsent();
+  updateConsentCount();
+  calc();
+  show('S01');
+})();
+</script>
+</body>
+</html>

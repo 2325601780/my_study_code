@@ -1,0 +1,239 @@
+:root {
+  /* 颜色令牌（来源：DESIGN.md） */
+  --canvas: #e4eae4;
+  --surface: #f8f7f1;
+  --surface-raised: #f2f4ec;
+  --surface-muted: #e9eee6;
+  --ink: #17251f;
+  --ink-secondary: #52645b;
+  --ink-tertiary: #78837d;
+  --hairline: #cbd6ce;
+  --border-strong: #a8b7ad;
+  --primary: #156b5b;
+  --primary-hover: #0b5044;
+  --primary-soft: #d6e9e2;
+  --on-primary: #fffdf5;
+  --ok: #2b6547;
+  --ok-soft: #ddebdf;
+  --warning: #8c661a;
+  --warning-soft: #f1e5c8;
+  --risk: #a53c32;
+  --risk-soft: #f3ddd9;
+  --ai: #3d5f78;
+  --ai-soft: #dee8ee;
+  --focus: #e3a73f;
+
+  /* 间距 */
+  --s4: 4px;
+  --s8: 8px;
+  --s12: 12px;
+  --s16: 16px;
+  --s24: 24px;
+  --s32: 32px;
+  --s48: 48px;
+  --s72: 72px;
+  --s96: 96px;
+
+  /* 圆角与阴影 */
+  --r-sm: 4px;
+  --r-md: 8px;
+  --paper: 0 1px 0 rgba(23, 37, 31, 0.05), 0 12px 32px rgba(23, 37, 31, 0.06);
+
+  /* 字体 */
+  --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei",
+    system-ui, sans-serif;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 16px/1.75 var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* 布局与通用工具 */
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum", "lnum";
+}
+
+.muted {
+  color: var(--ink-secondary);
+}
+
+.small {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s12);
+  align-items: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-secondary {
+  border-color: var(--border-strong);
+  color: var(--primary);
+}
+
+.btn-secondary:hover {
+  background: var(--surface-raised);
+}
+
+.btn-danger {
+  border-color: var(--risk);
+  color: var(--risk);
+}
+
+.btn-danger:hover {
+  background: var(--risk-soft);
+}
+
+.btn-text {
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.btn:disabled,
+.btn-text:disabled {
+  border-color: var(--hairline);
+  background: transparent;
+  color: var(--ink-tertiary);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.btn-primary:disabled {
+  background: var(--surface-muted);
+  color: var(--ink-secondary);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+@media (max-width: 1280px) {
+  .wrap {
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  body {
+    font-size: 15px;
+  }
+
+  .wrap {
+    padding: 0 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  header {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+}
