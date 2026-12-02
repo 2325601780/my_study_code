@@ -1,6 +1,12 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useProjects } from "@/hooks/use-projects";
 import { createProject, type NewProjectInput } from "@/data/repositories/project-repository";
+import {
+  exportBackup,
+  importBackup,
+  wipeWorkspace,
+  backupFileName
+} from "@/data/repositories/backup-repository";
 import { localDb } from "@/data/db";
 import { isDomainError } from "@/domain/errors";
 import { formatDotDate, formatShortDate } from "@/lib/dates";
@@ -49,6 +55,61 @@ export function WorkspacePage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [wiping, setWiping] = useState(false);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const blob = await exportBackup(localDb);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = backupFileName();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      show("备份已导出");
+    } catch (err) {
+      show("导出失败：" + (err as Error).message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleImport = async (file: File) => {
+    setImporting(true);
+    try {
+      const manifest = await importBackup(localDb, file);
+      const total = Object.values(manifest.counts).reduce((a, b) => a + b, 0);
+      show(`已恢复：共 ${total} 条记录（导出于 ${manifest.exportedAt}）`);
+    } catch (err) {
+      show("导入失败：" + (err as Error).message);
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleWipe = async () => {
+    const first = window.confirm("将清空所有项目、活动、证据和图片。此操作不可撤销。\n\n继续？");
+    if (!first) return;
+    const second = window.prompt('请输入 "清空" 确认操作：');
+    if (second !== "清空") return;
+    setWiping(true);
+    try {
+      await wipeWorkspace(localDb, true);
+      show("本机数据已清空");
+    } catch (err) {
+      show("清空失败：" + (err as Error).message);
+    } finally {
+      setWiping(false);
+    }
+  };
 
   const update = (field: keyof FormState, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -106,10 +167,21 @@ export function WorkspacePage() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => show("备份与导入将在后续阶段支持")}
+            onClick={() => fileInputRef.current?.click()}
+            disabled={importing}
           >
-            导入备份
+            {importing ? "恢复中…" : "导入备份"}
           </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".zip"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) handleImport(f);
+            }}
+          />
         </div>
       </div>
 
@@ -124,9 +196,10 @@ export function WorkspacePage() {
         <button
           type="button"
           className="btn-text small"
-          onClick={() => show("备份与导入将在后续阶段支持")}
+          onClick={handleExport}
+          disabled={exporting}
         >
-          立即备份
+          {exporting ? "导出中…" : "立即备份"}
         </button>
       </div>
 
@@ -335,16 +408,27 @@ export function WorkspacePage() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => show("备份与导入将在后续阶段支持")}
+            onClick={handleExport}
+            disabled={exporting}
           >
-            导出备份
+            {exporting ? "导出中…" : "导出备份"}
           </button>
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => show("备份与导入将在后续阶段支持")}
+            onClick={() => fileInputRef.current?.click()}
+            disabled={importing}
           >
-            导入备份
+            {importing ? "恢复中…" : "导入备份"}
+          </button>
+          <button
+            type="button"
+            className="btn-text small"
+            style={{ color: "#a02020" }}
+            onClick={handleWipe}
+            disabled={wiping}
+          >
+            {wiping ? "清空中…" : "清空本机数据"}
           </button>
         </div>
       </div>

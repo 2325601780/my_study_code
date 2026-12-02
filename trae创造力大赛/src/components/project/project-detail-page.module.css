@@ -69,7 +69,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s12);
-  margin-top: var(--s4);
 }
 
 .metricForm {

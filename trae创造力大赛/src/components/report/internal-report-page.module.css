@@ -42,31 +42,63 @@
   font-weight: 600;
 }
 
-.reportWrap {
-  display: grid;
-  grid-template-columns: minmax(0, 720px) 320px;
-  gap: var(--s48);
-  align-items: start;
-  justify-content: space-between;
-  padding: var(--s32) 0 var(--s72);
+.scopeNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s8);
+  max-width: 720px;
+  margin-top: var(--s24);
+  padding: var(--s12) var(--s16);
+  border-left: 2px solid var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.scopeNote svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.paperPage {
+  max-width: 720px;
 }
 
 .paper {
+  margin-top: var(--s24);
+  padding: 56px 56px 48px;
   border: 1px solid var(--hairline);
   background: var(--surface);
   box-shadow: var(--paper);
 }
 
-.reportPaper {
-  padding: 56px 56px 48px;
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--s16);
+  border-bottom: 1px solid var(--hairline);
+  font-size: 13px;
+  color: var(--ink-secondary);
 }
 
-.reportPaper h1 {
+.brandRow b {
   font-family: var(--font-serif);
-  font-size: 30px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-.reportPaper h2 {
+.paper h1 {
+  margin-top: var(--s32);
+  font-family: var(--font-serif);
+  font-size: 34px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.paper h2 {
   margin: var(--s32) 0 var(--s12);
   padding-top: var(--s16);
   border-top: 1px solid var(--hairline);
@@ -74,133 +106,171 @@
   font-size: 20px;
 }
 
-.firstHeading {
-  margin-top: 0 !important;
-  padding-top: 0 !important;
-  border-top: 0 !important;
-}
-
-.reportPaper p,
-.reportPaper li {
+.paper p {
   font-family: var(--font-serif);
   font-size: 15px;
   line-height: 1.8;
 }
 
-.reportPaper ul {
-  margin: 0;
-  padding-left: 20px;
+.paper .sub {
+  margin-top: var(--s12);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--ink-secondary);
 }
 
-.rTable {
+.paper .lead {
+  margin-top: var(--s8);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.bigNum {
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.marg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  vertical-align: baseline;
+}
+
+.quote {
+  margin: 0;
+  padding-left: var(--s16);
+  border-left: 2px solid var(--primary);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.quote footer {
+  margin-top: var(--s8);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.metricTable {
   width: 100%;
   margin-top: var(--s8);
   border-collapse: collapse;
   font-size: 14px;
 }
 
-.rTable th,
-.rTable td {
+.metricTable th,
+.metricTable td {
   padding: 10px 8px 10px 0;
   border-bottom: 1px solid var(--hairline);
   text-align: left;
   vertical-align: top;
 }
 
-.rTable th {
+.metricTable th {
   font-size: 13px;
   font-weight: 650;
   color: var(--ink-secondary);
 }
 
-.num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+.metricTable th:not(:first-child),
+.metricTable td:not(:first-child) {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .appendix {
+  margin: 0;
   padding: var(--s12) var(--s16);
   border-left: 2px solid var(--primary);
   background: var(--surface-raised);
+  list-style: none;
 }
 
-.appendix p + p {
-  margin-top: 8px;
+.appendix li {
+  display: flex;
+  gap: var(--s12);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
-.aid {
+.appendix li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.appCode {
+  flex: none;
+  min-width: 40px;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--ink-secondary);
 }
 
-.srcBtn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 6px 4px;
-  color: var(--primary);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  text-decoration: underline;
+.appLabel {
+  font-size: 14px;
 }
 
-.control {
-  display: grid;
-  gap: var(--s12);
-  padding-top: var(--s16);
-  border-top: 2px solid var(--primary);
+.appDate {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-secondary);
 }
 
-.cRow {
+.limit {
+  color: var(--ink-secondary);
+  font-size: 14px;
+}
+
+.paperFoot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--hairline);
-  font-size: 15px;
+  gap: var(--s16);
+  margin-top: var(--s32);
+  padding-top: var(--s12);
+  border-top: 1px solid var(--hairline);
+  font-size: 12px;
+  color: var(--ink-secondary);
 }
 
-.cRow > span:last-child {
-  font-weight: 600;
-}
-
-.riskNotice {
-  padding: var(--s12) var(--s16);
-  border-left: 2px solid var(--risk);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  background: var(--risk-soft);
-  font-size: 13px;
-}
-
-.controlActions {
-  display: grid;
-  gap: var(--s8);
-}
-
-.message {
-  min-height: 20px;
-  color: var(--ok);
-  font-size: 13px;
-}
-
-@media (max-width: 1024px) {
-  .reportWrap {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.reportActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s12);
+  max-width: 720px;
+  margin-top: var(--s24);
 }
 
 @media (max-width: 767px) {
-  .reportPaper {
+  .paper {
     padding: 32px 24px 56px;
   }
 
-  .rTable {
+  .paper h1 {
+    font-size: 26px;
+  }
+
+  .metricTable {
     font-size: 13px;
   }
 
-  .rTable th,
-  .rTable td {
+  .metricTable th,
+  .metricTable td {
     padding-right: 4px;
   }
 
@@ -211,7 +281,7 @@
 
 @media print {
   .seg,
-  .control {
+  .reportActions {
     display: none;
   }
 
@@ -219,12 +289,12 @@
     padding: 0 0 var(--s16);
   }
 
-  .reportWrap {
-    display: block;
-    padding: 0;
+  .scopeNote {
+    margin-top: var(--s12);
   }
 
-  .reportPaper {
+  .paper {
+    margin-top: 0;
     padding: 0;
     border: 0;
     box-shadow: none;

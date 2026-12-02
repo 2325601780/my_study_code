@@ -71,7 +71,7 @@ npm run preview      # 预览公开构建
 ### 2.4 技术选型约定
 
 - **单文件构建**：`vite-plugin-singlefile` 将全部 JS/CSS 内联进 `index.html`；`base: "./"`，产物不得引用外部脚本或样式；路由使用 hash，保证 `file://` 双击打开后仍可导航。
-- **密钥注入**：`npm run build:local` 通过 `define` 内嵌 `.env.local` 的 key，写入 `dist-local/`（已忽略）；`npm run build` 恒注入空字符串，AI 自动降级手动模式。
+- **密钥注入**：`npm run build:local` 通过 `define` 内嵌 `.env.local` 的 key，写入 `dist-local/`（已忽略）；`npm run build` 恒注入空字符串，AI 自动降级手动模式。本机 `npm run dev` 时，Vite 以 `/api/ai` 开发代理转发到 `LLM_BASE_URL` 并注入 `Authorization`，密钥只留在 dev server，不进入浏览器。
 - **TypeScript 版本**：锁定 6.0.3；`typescript-eslint` 8.x 仅支持 TypeScript `<6.1`，待上游支持 TS 7 后再升级。
 - **时间与日期**：存储 ISO 8601 UTC；展示统一用 `Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai" })`；`date-fns` 只做加减与格式化；不引入 `date-fns-tz`。
 - **图片处理**：`createImageBitmap` + Canvas 重编码生成 320px 缩略图与压缩 data URI；重编码即剥离 EXIF/GPS；文件头用魔数手写校验（JPEG `FF D8 FF`、PNG `89 50 4E 47`、WebP `RIFF....WEBP`）；不引入 `sharp`、`browser-image-compression`。
@@ -126,7 +126,7 @@ Browser
 
 1. 页面收集已确认可发送的证据版本。
 2. 客户端遮蔽明显 PII 并展示发送预览。
-3. 调用 `${LLM_BASE_URL}/chat/completions`（仅本地构建内嵌密钥时可用）。
+3. 调用 `${LLM_BASE_URL}/chat/completions`；可用形态为本地构建内嵌密钥直连，或经同源代理 `${LLM_PROXY_URL}`（密钥留在服务端）。
 4. 客户端验证 JSON、证据 ID、原文引用、数字和生成长度。
 5. 页面把通过的候选结论写入 `Claim`，状态为 `pending`。
 
@@ -690,6 +690,7 @@ LLM_BASE_URL=
 LLM_API_KEY=
 LLM_MODEL=
 LLM_TIMEOUT_MS=30000
+LLM_PROXY_URL=
 AI_MAX_INPUT_CHARS=6000
 AI_MAX_CLAIMS=6
 ```
@@ -769,9 +770,9 @@ interface ExtractResponse {
 
 1. 使用 Zod 校验请求体与长度上限。
 2. 客户端遮蔽明显 PII 并展示发送预览。
-3. 检查密钥是否可用；不可用直接返回 `AI_NOT_CONFIGURED`。
+3. 检查 AI 是否可用（代理地址，或密钥 + 模型地址 + 模型名）；不可用直接返回 `AI_NOT_CONFIGURED`。
 4. 组合系统提示词和结构化输入。
-5. 调用 `${LLM_BASE_URL}/chat/completions`。
+5. 调用 `${LLM_BASE_URL}/chat/completions`；配置了 `LLM_PROXY_URL` 时改调同源代理且不带 `Authorization`。
 6. 30 秒超时；5xx 或网络错误最多重试一次。
 7. 提取 JSON，使用响应 schema 校验。
 8. 验证证据 ID、引用原文、数字和 `measurementIds`。

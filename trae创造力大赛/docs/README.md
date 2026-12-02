@@ -3,7 +3,7 @@
 > 项目：TRAE AI 全国大学生创造力大赛 · 社会公益赛道  
 > 项目形态：公益行动证据与成效报告工作台  
 > 文档版本：1.0  
-> 更新日期：2026-12-01
+> 更新日期：2026-12-02
 
 ## 阅读顺序
 
@@ -14,6 +14,8 @@
 5. [提交检查清单](./SUBMISSION_CHECKLIST.md)：赛事资格、材料、链接和提交日复核清单。
 6. [UI 设计执行文档](./UI_DESIGN_SPEC.md)：OpenDesign 的逐屏设计规格、状态、文案和生成提示。
 7. [UI 契约](./UI_CONTRACT.md)：OpenDesign 原型的固化约束与验收清单；原型见 [UI_PROTOTYPE.html](./UI_PROTOTYPE.html)。
+8. [项目进度台账](./PROJECT_PROGRESS_LEDGER.md)：当前实现状态、P0 缺口、验证记录与下一次接手任务。
+9. [端到端流程与 BPMN](./IMPACTRACE_PROCESS_AND_BPMN.md)：业务流程说明；机器可编辑文件见 [impacttrace-end-to-end.bpmn](./impacttrace-end-to-end.bpmn)，预览见 [impacttrace-end-to-end.png](./impacttrace-end-to-end.png) / [impacttrace-end-to-end.svg](./impacttrace-end-to-end.svg)。
 
 机器可读的设计系统位于项目根目录：[DESIGN.md](../DESIGN.md)。
 
@@ -33,7 +35,7 @@
 - 设计交付：OpenDesign 读取根目录 `DESIGN.md`，按 `docs/UI_DESIGN_SPEC.md` 生成响应式原型。
 - 部署：把 `dist/index.html` 上传到任意静态 HTTPS 托管；同一文件可双击离线使用。
 - 官方作品提交截止：2026-12-25，北京时间；项目计划提前至 2026-12-23 提交。
-- 当前阶段：文档基线已全部落盘，可进入开发实施。
+- 当前阶段：本地数据主干、核心页面与演示闭环框架已落盘；AI 提取、真实报告快照、媒体/ZIP、备份恢复与 E2E 仍需补齐。以 [项目进度台账](./PROJECT_PROGRESS_LEDGER.md) 为准。
 
 ## 状态说明
 

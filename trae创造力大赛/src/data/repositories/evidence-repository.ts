@@ -180,3 +180,42 @@ export async function createEvidenceVersion(
   }
   return newVersion as EvidenceVersion;
 }
+
+// ---- 媒体资产 ---------------------------------------------------------------
+
+import type { MediaAsset } from "@/domain/schemas";
+import { mediaAssetSchema } from "@/domain/schemas";
+import type { ProcessedImage } from "@/lib/media";
+
+/**
+ * 保存媒体资产（按 sha256 去重）。已存在同哈希资产时直接返回已有记录。
+ * 媒体不单独写审计——审计挂在所属证据的创建/版本化事件上。
+ */
+export async function saveMediaAsset(
+  db: ImpactDb,
+  processed: ProcessedImage
+): Promise<MediaAsset> {
+  const existing = await db.mediaAssets.where("sha256").equals(processed.sha256).first();
+  if (existing) return existing;
+
+  const asset = parseEntity<MediaAsset>(
+    mediaAssetSchema,
+    {
+      id: newId(),
+      sha256: processed.sha256,
+      mimeType: processed.mimeType,
+      fileName: processed.fileName,
+      size: processed.size,
+      blob: processed.blob,
+      createdAt: nowIso()
+    },
+    "媒体资产"
+  );
+  await db.mediaAssets.add(asset);
+  return asset;
+}
+
+/** 按 id 读媒体资产（报告导出 / 预览用）。 */
+export async function getMediaAsset(db: ImpactDb, id: string): Promise<MediaAsset | undefined> {
+  return db.mediaAssets.get(id);
+}

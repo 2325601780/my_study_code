@@ -78,6 +78,7 @@ export function formToActivityInput(form: FormState): NewActivityInput {
     title: form.name.trim(),
     date: toIsoDate(form.date),
     description: form.desc,
+    place: form.place.trim(),
     participantCount: toInt(form.people),
     volunteerCount: toInt(form.vols),
     volunteerHours: toNum(form.hours),
@@ -116,7 +117,7 @@ export function activityToFormState(
   return {
     name: activity.title,
     date: dateInputValue(activity.date),
-    place: "",
+    place: activity.place ?? "",
     desc: activity.description,
     people: String(activity.participantCount),
     vols: String(activity.volunteerCount),

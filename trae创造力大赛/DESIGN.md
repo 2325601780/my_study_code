@@ -22,7 +22,7 @@ colors:
   on-primary: "#FFFDF5"
   ok: "#2B6547"
   ok-soft: "#DDEBDF"
-  warning: "#8C661A"
+  warning: "#6B4D10"
   warning-soft: "#F1E5C8"
   risk: "#A53C32"
   risk-soft: "#F3DDD9"
@@ -171,7 +171,7 @@ The interface should feel calm under field conditions: text is easy to scan, act
 - `ink` `#17251F`: primary text and strong rules.
 - `ink-secondary` `#52645B`: explanatory copy and supporting labels.
 - `primary` `#156B5B`: primary action, active source thread, approved seal.
-- `warning` `#8C661A`: missing evidence and unresolved information.
+- `warning` `#6B4D10`: missing evidence and unresolved information. (Darkened from `#8C661A` to meet WCAG AA 4.5:1 contrast on `warning-soft` and light surfaces.)
 - `risk` `#A53C32`: sensitive information, destructive controls, and publication blocks.
 - `ai` `#3D5F78`: AI-suggested content and processing state; never purple.
 - `focus` `#E3A73F`: visible keyboard focus ring.

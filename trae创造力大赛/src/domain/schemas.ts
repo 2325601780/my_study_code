@@ -52,6 +52,7 @@ export const activitySchema = z
     title: z.string().min(1).max(80),
     date: isoDateSchema,
     description: z.string().max(2000),
+    place: z.string().max(120).optional(),
     participantCount: z.number().int().nonnegative(),
     volunteerCount: z.number().int().nonnegative(),
     volunteerHours: z.number().finite().nonnegative(),

@@ -1,0 +1,619 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:ns3="http://www.omg.org/spec/DD/20100524/DC" xmlns:ns4="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_ImpactTrace" targetNamespace="https://impacttrace.local/bpmn" exporter="ImpactTrace" exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_ImpactTrace">
+    <bpmn:participant id="Participant_Core" name="益迹主流程" processRef="Process_Core" />
+    <bpmn:participant id="Participant_DataProtection" name="本机数据保护" processRef="Process_DataProtection" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Core" isExecutable="false" name="项目到报告的证据闭环">
+    <bpmn:documentation>目标流程。节点 documentation 字段记录当前实现状态与缺口；状态以 PROJECT_PROGRESS_LEDGER.md 为准。</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Core">
+      <bpmn:lane id="Lane_User" name="用户 / 志愿团队">
+        <bpmn:flowNodeRef>Start_Need</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CreateProject</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CaptureActivity</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_EvidenceReady</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_GrantConsent</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ManualClaim</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ReviewClaims</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ReviewDecision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ChooseAudience</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ExportReport</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_NewVersion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_ReportDone</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Client" name="益迹客户端 / 校验层">
+        <bpmn:flowNodeRef>Task_AutoSaveDraft</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AIMode</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RedactPreview</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ValidateAI</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AIOutputValid</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_AI" name="AI 服务（外部）">
+        <bpmn:flowNodeRef>Task_AIExtract</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Engine" name="本地领域引擎 / IndexedDB">
+        <bpmn:flowNodeRef>Task_CreateEvidenceVersion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SavePendingClaims</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ComputeMetrics</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FilterReport</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ReportEligible</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SnapshotReport</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:start id="Start_Need" name="开始：整理项目材料">
+      <bpmn:documentation>当前状态：已实现。用户需要把活动材料整理为可追溯报告。</bpmn:documentation>
+    </bpmn:start>
+    <bpmn:userTask id="Task_CreateProject" name="创建项目、目标与指标">
+      <bpmn:documentation>当前状态：部分实现。当前已完成项目创建与指标 CRUD；项目编辑、归档未实现。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CaptureActivity" name="现场记录活动与原始证据">
+      <bpmn:documentation>当前状态：部分实现。当前真实模式可录文字证据；照片、外链和录入页内结构化测量未接入。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_EvidenceReady" name="证据是否可完成？">
+      <bpmn:documentation>当前状态：已实现。至少一条证据且授权填写后才可完成活动。</bpmn:documentation>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_GrantConsent" name="确认 / 撤回四类授权">
+      <bpmn:documentation>当前状态：部分实现。Repository 支持授予与撤回；当前真实 UI 只在新建活动时授予，缺少后续撤回入口。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ManualClaim" name="手动录入候选结论">
+      <bpmn:documentation>当前状态：部分实现。Repository 已支持人工创建；审核页按钮仍为占位，无编辑/补证表单。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ReviewClaims" name="逐条核对出处、强度、风险">
+      <bpmn:documentation>当前状态：部分实现。真实模式可确认/拒绝已有结论；编辑后回 pending 与补证流程未完成。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_ReviewDecision" name="审核分流">
+      <bpmn:documentation>当前状态：部分实现。需补证、继续审核、审核完成三条路径由台账中的状态机规则约束。</bpmn:documentation>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_ChooseAudience" name="选择公开成果卡 / 资助方报告">
+      <bpmn:documentation>当前状态：部分实现。演示页有双版本展示；真实项目缺少选择、版本与生成入口。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ExportReport" name="下载 HTML / 打印 PDF">
+      <bpmn:documentation>当前状态：部分实现。仅演示报告可下载/打印；缺少真实快照导出、PII 复审与安全附件响应。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_NewVersion" name="继续或生成新版本？">
+      <bpmn:documentation>当前状态：未完成。真实报告版本链路尚未实现。</bpmn:documentation>
+    </bpmn:exclusiveGateway>
+    <bpmn:end id="End_ReportDone" name="报告交付完成">
+      <bpmn:documentation>当前状态：未完成。需在真实报告快照与导出完成后达成。</bpmn:documentation>
+    </bpmn:end>
+    <bpmn:serviceTask id="Task_AutoSaveDraft" name="自动保存草稿与审计">
+      <bpmn:documentation>当前状态：已实现。useAutosave 与活动 Repository 已实现，单元/集成测试覆盖关键路径。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_AIMode" name="AI 可用且已授权？">
+      <bpmn:documentation>当前状态：未完成。需要 AI client、脱敏预览、授权和错误降级完整链路。</bpmn:documentation>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_RedactPreview" name="脱敏并展示发送预览">
+      <bpmn:documentation>当前状态：未完成。src/ai/redaction.ts 与预览 UI 尚未实现。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_ValidateAI" name="校验 JSON / 引用 / 数字 / 测量">
+      <bpmn:documentation>当前状态：未完成。src/ai/validation.ts 尚未实现；现有 Repository 只能校验人工结论引用归属。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_AIOutputValid" name="模型输出通过？">
+      <bpmn:documentation>当前状态：未完成。需由 validation 返回可展示的 gaps/warnings 与降级状态。</bpmn:documentation>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_AIExtract" name="AI 提取候选结论与 gaps">
+      <bpmn:documentation>当前状态：未完成。provider、prompt 与 30 秒超时/单次重试尚未实现。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_CreateEvidenceVersion" name="证据版本化、SHA-256、旧结论 stale">
+      <bpmn:documentation>当前状态：部分实现。Repository 已实现 7 步版本流程并有测试；真实 UI 尚无修改证据入口。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_SavePendingClaims" name="保存 pending 候选结论">
+      <bpmn:documentation>当前状态：部分实现。人工结论可落库为 pending；AI 导入与 gaps 持久化未实现。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_ComputeMetrics" name="按 current 测量计算指标">
+      <bpmn:documentation>当前状态：已实现。三种聚合、零分母、目标为 0、草稿/软删除排除均有单元/集成测试。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_FilterReport" name="按受众过滤结论与证据">
+      <bpmn:documentation>当前状态：部分实现。项目视图模型已有纯函数过滤；真实报告 Repository、快照与版本未实现。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_ReportEligible" name="存在可发布内容？">
+      <bpmn:documentation>当前状态：未完成。真实报告目前没有“无可发布内容”的可恢复闸门。</bpmn:documentation>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_SnapshotReport" name="保存不可变快照、版本与哈希">
+      <bpmn:documentation>当前状态：未完成。reportSchema 存在，但 report/backup Repository、HTML 生成与版本逻辑缺失。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_Start_Create" name="开始" sourceRef="Start_Need" targetRef="Task_CreateProject">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Create_Capture" name="项目已建立" sourceRef="Task_CreateProject" targetRef="Task_CaptureActivity">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Capture_Autosave" name="字段变更" sourceRef="Task_CaptureActivity" targetRef="Task_AutoSaveDraft">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Autosave_Ready" name="保存成功" sourceRef="Task_AutoSaveDraft" targetRef="Gateway_EvidenceReady">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Evidence_No" name="否：补证据 / 继续草稿" sourceRef="Gateway_EvidenceReady" targetRef="Task_CaptureActivity">
+      <bpmn:documentation>分支类型：normal。条件：至少一条证据且完成必要授权。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">至少一条证据且完成必要授权</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Evidence_Yes" name="是：形成证据版本" sourceRef="Gateway_EvidenceReady" targetRef="Task_CreateEvidenceVersion">
+      <bpmn:documentation>分支类型：normal。条件：证据与授权就绪。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">证据与授权就绪</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Version_Consent" name="版本与哈希写入" sourceRef="Task_CreateEvidenceVersion" targetRef="Task_GrantConsent">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Consent_AI" name="完成授权确认" sourceRef="Task_GrantConsent" targetRef="Gateway_AIMode">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AI_No" name="未配置 / 无授权 / 断网" sourceRef="Gateway_AIMode" targetRef="Task_ManualClaim">
+      <bpmn:documentation>分支类型：fallback。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AI_Yes" name="可用且已授权" sourceRef="Gateway_AIMode" targetRef="Task_RedactPreview">
+      <bpmn:documentation>分支类型：normal。条件：isAiConfigured &amp;&amp; ai_processing consent。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">isAiConfigured &amp;&amp; ai_processing consent</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Redact_AI" name="用户确认发送预览" sourceRef="Task_RedactPreview" targetRef="Task_AIExtract">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AI_Validate" name="收到候选结论" sourceRef="Task_AIExtract" targetRef="Task_ValidateAI">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Validate_Gateway" name="校验完成" sourceRef="Task_ValidateAI" targetRef="Gateway_AIOutputValid">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AI_Valid" name="通过：保留合格结论" sourceRef="Gateway_AIOutputValid" targetRef="Task_SavePendingClaims">
+      <bpmn:documentation>分支类型：normal。条件：至少一条结论通过证据/数字校验。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">至少一条结论通过证据/数字校验</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AI_Invalid" name="失败：进入手动模式" sourceRef="Gateway_AIOutputValid" targetRef="Task_ManualClaim">
+      <bpmn:documentation>分支类型：fallback。条件：全部不合格或 JSON 非法。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">全部不合格或 JSON 非法</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Pending_Review" name="pending 已保存" sourceRef="Task_SavePendingClaims" targetRef="Task_ReviewClaims">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Manual_Review" name="人工结论已保存" sourceRef="Task_ManualClaim" targetRef="Task_ReviewClaims">
+      <bpmn:documentation>分支类型：fallback。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Review_Decision" name="当前结论已处理" sourceRef="Task_ReviewClaims" targetRef="Gateway_ReviewDecision">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Review_NeedEvidence" name="需补证：新版本并触发 stale" sourceRef="Gateway_ReviewDecision" targetRef="Task_CreateEvidenceVersion">
+      <bpmn:documentation>分支类型：fallback。条件：证据不足 / stale / 引用失效。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">证据不足 / stale / 引用失效</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Review_Continue" name="继续审核下一条" sourceRef="Gateway_ReviewDecision" targetRef="Task_ReviewClaims">
+      <bpmn:documentation>分支类型：normal。条件：仍有待确认结论。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">仍有待确认结论</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Review_Compute" name="审核完成：计算指标" sourceRef="Gateway_ReviewDecision" targetRef="Task_ComputeMetrics">
+      <bpmn:documentation>分支类型：normal。条件：审核队列已清空。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">审核队列已清空</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Compute_Audience" name="指标结果就绪" sourceRef="Task_ComputeMetrics" targetRef="Task_ChooseAudience">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Audience_Filter" name="选择受众" sourceRef="Task_ChooseAudience" targetRef="Task_FilterReport">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Filter_Eligible" name="过滤完成" sourceRef="Task_FilterReport" targetRef="Gateway_ReportEligible">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Report_No" name="否：补充审核 / 授权 / 证据" sourceRef="Gateway_ReportEligible" targetRef="Task_ReviewClaims">
+      <bpmn:documentation>分支类型：fallback。条件：无可发布内容。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">无可发布内容</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Report_Yes" name="是：生成不可变快照" sourceRef="Gateway_ReportEligible" targetRef="Task_SnapshotReport">
+      <bpmn:documentation>分支类型：normal。条件：存在 approved、非 high、授权有效内容。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">存在 approved、非 high、授权有效内容</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Snapshot_Export" name="快照与哈希完成" sourceRef="Task_SnapshotReport" targetRef="Task_ExportReport">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Export_NewVersion" name="导出完成" sourceRef="Task_ExportReport" targetRef="Gateway_NewVersion">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_New_Version" name="生成新版本" sourceRef="Gateway_NewVersion" targetRef="Task_ChooseAudience">
+      <bpmn:documentation>分支类型：normal。条件：需要重新生成。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">需要重新生成</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Done" name="完成" sourceRef="Gateway_NewVersion" targetRef="End_ReportDone">
+      <bpmn:documentation>分支类型：normal。条件：不再生成新版本。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">不再生成新版本</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmn:process id="Process_DataProtection" isExecutable="false" name="备份与原子恢复">
+    <bpmn:documentation>与主流程并行使用的数据保护子流程。恢复失败不得覆盖现有数据库。</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_DataProtection">
+      <bpmn:lane id="Lane_BackupUser" name="用户 / 志愿团队">
+        <bpmn:flowNodeRef>Start_BackupRequested</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ExportBackup</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_BackupExported</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Start_RestoreRequested</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SelectArchive</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_BackupEngine" name="益迹本地引擎">
+        <bpmn:flowNodeRef>Task_ValidateArchive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ArchiveValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_WriteTemp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AtomicReplace</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_ImportComplete</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_ImportRejected</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:start id="Start_BackupRequested" name="用户需要备份">
+      <bpmn:documentation>当前状态：未完成。入口按钮当前为占位提示。</bpmn:documentation>
+    </bpmn:start>
+    <bpmn:userTask id="Task_ExportBackup" name="导出 backup ZIP">
+      <bpmn:documentation>当前状态：未完成。manifest/data/media 与 fflate 打包流程缺失。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:end id="End_BackupExported" name="备份文件生成">
+      <bpmn:documentation>当前状态：未完成。需完成 ZIP 导出后才可交付。</bpmn:documentation>
+    </bpmn:end>
+    <bpmn:start id="Start_RestoreRequested" name="用户需要恢复">
+      <bpmn:documentation>当前状态：未完成。导入入口当前为占位提示。</bpmn:documentation>
+    </bpmn:start>
+    <bpmn:userTask id="Task_SelectArchive" name="选择 .impacttrace.zip">
+      <bpmn:documentation>当前状态：未完成。尚缺文件选择与安全文件名校验。</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_ValidateArchive" name="校验 manifest / schema / 引用 / 媒体哈希">
+      <bpmn:documentation>当前状态：未完成。需限制文件数量和解压总量，并在临时表中完成恢复。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_ArchiveValid" name="归档通过？">
+      <bpmn:documentation>当前状态：未完成。失败必须不覆盖现有数据库。</bpmn:documentation>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_WriteTemp" name="写入临时表">
+      <bpmn:documentation>当前状态：未完成。恢复原子性的关键步骤。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_AtomicReplace" name="一次性替换当前库">
+      <bpmn:documentation>当前状态：未完成。事务提交后才替换。</bpmn:documentation>
+    </bpmn:serviceTask>
+    <bpmn:end id="End_ImportComplete" name="恢复完成">
+      <bpmn:documentation>当前状态：未完成。需跨浏览器恢复测试。</bpmn:documentation>
+    </bpmn:end>
+    <bpmn:end id="End_ImportRejected" name="恢复被拒绝">
+      <bpmn:documentation>当前状态：未完成。现有数据保持不变。</bpmn:documentation>
+    </bpmn:end>
+    <bpmn:sequenceFlow id="Flow_Backup_Export" name="触发备份" sourceRef="Start_BackupRequested" targetRef="Task_ExportBackup">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Backup_Done" name="ZIP 已保存" sourceRef="Task_ExportBackup" targetRef="End_BackupExported">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Restore_Select" name="触发恢复" sourceRef="Start_RestoreRequested" targetRef="Task_SelectArchive">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Restore_Validate" name="文件已选择" sourceRef="Task_SelectArchive" targetRef="Task_ValidateArchive">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Backup_Validate_Gateway" name="校验完成" sourceRef="Task_ValidateArchive" targetRef="Gateway_ArchiveValid">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Archive_Rejected" name="否：拒绝且不覆盖" sourceRef="Gateway_ArchiveValid" targetRef="End_ImportRejected">
+      <bpmn:documentation>分支类型：fallback。条件：manifest / schema / 引用 / 哈希失败。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">manifest / schema / 引用 / 哈希失败</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Archive_Accepted" name="是：写入临时表" sourceRef="Gateway_ArchiveValid" targetRef="Task_WriteTemp">
+      <bpmn:documentation>分支类型：normal。条件：所有校验通过。</bpmn:documentation>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">所有校验通过</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Temp_Replace" name="临时写入成功" sourceRef="Task_WriteTemp" targetRef="Task_AtomicReplace">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Replace_Done" name="事务提交成功" sourceRef="Task_AtomicReplace" targetRef="End_ImportComplete">
+      <bpmn:documentation>分支类型：normal。</bpmn:documentation>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Main" name="益迹端到端流程">
+    <bpmndi:BPMNPlane id="Plane_Main" bpmnElement="Collaboration_ImpactTrace">
+      <bpmndi:BPMNShape id="Shape_Participant_Core" bpmnElement="Participant_Core" isHorizontal="true">
+        <ns3:Bounds x="60" y="60" width="3000" height="780" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Participant_DataProtection" bpmnElement="Participant_DataProtection" isHorizontal="true">
+        <ns3:Bounds x="60" y="880" width="1450" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_User" bpmnElement="Lane_User" isHorizontal="true">
+        <ns3:Bounds x="90" y="110" width="2970" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Client" bpmnElement="Lane_Client" isHorizontal="true">
+        <ns3:Bounds x="90" y="280" width="2970" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_AI" bpmnElement="Lane_AI" isHorizontal="true">
+        <ns3:Bounds x="90" y="450" width="2970" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Engine" bpmnElement="Lane_Engine" isHorizontal="true">
+        <ns3:Bounds x="90" y="600" width="2970" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_BackupUser" bpmnElement="Lane_BackupUser" isHorizontal="true">
+        <ns3:Bounds x="90" y="930" width="1420" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_BackupEngine" bpmnElement="Lane_BackupEngine" isHorizontal="true">
+        <ns3:Bounds x="90" y="1140" width="1420" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_Need" bpmnElement="Start_Need">
+        <ns3:Bounds x="250" y="175" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CreateProject" bpmnElement="Task_CreateProject">
+        <ns3:Bounds x="340" y="150" width="170" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CaptureActivity" bpmnElement="Task_CaptureActivity">
+        <ns3:Bounds x="560" y="150" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_EvidenceReady" bpmnElement="Gateway_EvidenceReady">
+        <ns3:Bounds x="790" y="170" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_GrantConsent" bpmnElement="Task_GrantConsent">
+        <ns3:Bounds x="890" y="150" width="170" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ManualClaim" bpmnElement="Task_ManualClaim">
+        <ns3:Bounds x="1630" y="150" width="170" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ReviewClaims" bpmnElement="Task_ReviewClaims">
+        <ns3:Bounds x="1860" y="150" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_ReviewDecision" bpmnElement="Gateway_ReviewDecision">
+        <ns3:Bounds x="2100" y="170" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ChooseAudience" bpmnElement="Task_ChooseAudience">
+        <ns3:Bounds x="2220" y="150" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ExportReport" bpmnElement="Task_ExportReport">
+        <ns3:Bounds x="2510" y="150" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_NewVersion" bpmnElement="Gateway_NewVersion">
+        <ns3:Bounds x="2750" y="170" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_ReportDone" bpmnElement="End_ReportDone">
+        <ns3:Bounds x="2860" y="177" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_AutoSaveDraft" bpmnElement="Task_AutoSaveDraft">
+        <ns3:Bounds x="560" y="320" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_AIMode" bpmnElement="Gateway_AIMode">
+        <ns3:Bounds x="1090" y="335" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RedactPreview" bpmnElement="Task_RedactPreview">
+        <ns3:Bounds x="1190" y="320" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ValidateAI" bpmnElement="Task_ValidateAI">
+        <ns3:Bounds x="1430" y="320" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_AIOutputValid" bpmnElement="Gateway_AIOutputValid">
+        <ns3:Bounds x="1670" y="335" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_AIExtract" bpmnElement="Task_AIExtract">
+        <ns3:Bounds x="1190" y="480" width="180" height="85" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CreateEvidenceVersion" bpmnElement="Task_CreateEvidenceVersion">
+        <ns3:Bounds x="790" y="655" width="190" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SavePendingClaims" bpmnElement="Task_SavePendingClaims">
+        <ns3:Bounds x="1670" y="655" width="190" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ComputeMetrics" bpmnElement="Task_ComputeMetrics">
+        <ns3:Bounds x="2220" y="655" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_FilterReport" bpmnElement="Task_FilterReport">
+        <ns3:Bounds x="2440" y="655" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_ReportEligible" bpmnElement="Gateway_ReportEligible">
+        <ns3:Bounds x="2670" y="675" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SnapshotReport" bpmnElement="Task_SnapshotReport">
+        <ns3:Bounds x="2770" y="655" width="180" height="90" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_BackupRequested" bpmnElement="Start_BackupRequested">
+        <ns3:Bounds x="250" y="965" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ExportBackup" bpmnElement="Task_ExportBackup">
+        <ns3:Bounds x="340" y="940" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_BackupExported" bpmnElement="End_BackupExported">
+        <ns3:Bounds x="580" y="967" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_RestoreRequested" bpmnElement="Start_RestoreRequested">
+        <ns3:Bounds x="250" y="1060" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SelectArchive" bpmnElement="Task_SelectArchive">
+        <ns3:Bounds x="340" y="1035" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ValidateArchive" bpmnElement="Task_ValidateArchive">
+        <ns3:Bounds x="600" y="1170" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_ArchiveValid" bpmnElement="Gateway_ArchiveValid">
+        <ns3:Bounds x="830" y="1185" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_WriteTemp" bpmnElement="Task_WriteTemp">
+        <ns3:Bounds x="940" y="1170" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_AtomicReplace" bpmnElement="Task_AtomicReplace">
+        <ns3:Bounds x="1170" y="1170" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_ImportComplete" bpmnElement="End_ImportComplete">
+        <ns3:Bounds x="1400" y="1192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_ImportRejected" bpmnElement="End_ImportRejected">
+        <ns3:Bounds x="940" y="1252" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_Start_Create" bpmnElement="Flow_Start_Create">
+        <ns4:waypoint x="286" y="193.0" />
+        <ns4:waypoint x="340" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Create_Capture" bpmnElement="Flow_Create_Capture">
+        <ns4:waypoint x="510" y="195.0" />
+        <ns4:waypoint x="560" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Capture_Autosave" bpmnElement="Flow_Capture_Autosave">
+        <ns4:waypoint x="650.0" y="240" />
+        <ns4:waypoint x="650.0" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Autosave_Ready" bpmnElement="Flow_Autosave_Ready">
+        <ns4:waypoint x="740" y="365.0" />
+        <ns4:waypoint x="740" y="280.0" />
+        <ns4:waypoint x="790" y="280.0" />
+        <ns4:waypoint x="790" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Evidence_No" bpmnElement="Flow_Evidence_No">
+        <ns4:waypoint x="840" y="195.0" />
+        <ns4:waypoint x="560" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Evidence_Yes" bpmnElement="Flow_Evidence_Yes">
+        <ns4:waypoint x="840" y="195.0" />
+        <ns4:waypoint x="840" y="447.5" />
+        <ns4:waypoint x="790" y="447.5" />
+        <ns4:waypoint x="790" y="700.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Version_Consent" bpmnElement="Flow_Version_Consent">
+        <ns4:waypoint x="980" y="700.0" />
+        <ns4:waypoint x="980" y="447.5" />
+        <ns4:waypoint x="890" y="447.5" />
+        <ns4:waypoint x="890" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Consent_AI" bpmnElement="Flow_Consent_AI">
+        <ns4:waypoint x="1060" y="195.0" />
+        <ns4:waypoint x="1060" y="277.5" />
+        <ns4:waypoint x="1090" y="277.5" />
+        <ns4:waypoint x="1090" y="360.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_AI_No" bpmnElement="Flow_AI_No">
+        <ns4:waypoint x="1140" y="360.0" />
+        <ns4:waypoint x="1140" y="277.5" />
+        <ns4:waypoint x="1630" y="277.5" />
+        <ns4:waypoint x="1630" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_AI_Yes" bpmnElement="Flow_AI_Yes">
+        <ns4:waypoint x="1140" y="360.0" />
+        <ns4:waypoint x="1190" y="365.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Redact_AI" bpmnElement="Flow_Redact_AI">
+        <ns4:waypoint x="1280.0" y="410" />
+        <ns4:waypoint x="1280.0" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_AI_Validate" bpmnElement="Flow_AI_Validate">
+        <ns4:waypoint x="1370" y="522.5" />
+        <ns4:waypoint x="1370" y="443.75" />
+        <ns4:waypoint x="1430" y="443.75" />
+        <ns4:waypoint x="1430" y="365.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Validate_Gateway" bpmnElement="Flow_Validate_Gateway">
+        <ns4:waypoint x="1610" y="365.0" />
+        <ns4:waypoint x="1670" y="360.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_AI_Valid" bpmnElement="Flow_AI_Valid">
+        <ns4:waypoint x="1720" y="360.0" />
+        <ns4:waypoint x="1720" y="530.0" />
+        <ns4:waypoint x="1670" y="530.0" />
+        <ns4:waypoint x="1670" y="700.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_AI_Invalid" bpmnElement="Flow_AI_Invalid">
+        <ns4:waypoint x="1695.0" y="335" />
+        <ns4:waypoint x="1715.0" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Pending_Review" bpmnElement="Flow_Pending_Review">
+        <ns4:waypoint x="1860" y="700.0" />
+        <ns4:waypoint x="1860" y="447.5" />
+        <ns4:waypoint x="1860" y="447.5" />
+        <ns4:waypoint x="1860" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Manual_Review" bpmnElement="Flow_Manual_Review">
+        <ns4:waypoint x="1800" y="195.0" />
+        <ns4:waypoint x="1860" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Review_Decision" bpmnElement="Flow_Review_Decision">
+        <ns4:waypoint x="2040" y="195.0" />
+        <ns4:waypoint x="2100" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Review_NeedEvidence" bpmnElement="Flow_Review_NeedEvidence">
+        <ns4:waypoint x="2125.0" y="220" />
+        <ns4:waypoint x="2125.0" y="437.5" />
+        <ns4:waypoint x="885.0" y="437.5" />
+        <ns4:waypoint x="885.0" y="655" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Review_Continue" bpmnElement="Flow_Review_Continue">
+        <ns4:waypoint x="2150" y="195.0" />
+        <ns4:waypoint x="1860" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Review_Compute" bpmnElement="Flow_Review_Compute">
+        <ns4:waypoint x="2150" y="195.0" />
+        <ns4:waypoint x="2150" y="447.5" />
+        <ns4:waypoint x="2220" y="447.5" />
+        <ns4:waypoint x="2220" y="700.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Compute_Audience" bpmnElement="Flow_Compute_Audience">
+        <ns4:waypoint x="2310.0" y="655" />
+        <ns4:waypoint x="2310.0" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Audience_Filter" bpmnElement="Flow_Audience_Filter">
+        <ns4:waypoint x="2400" y="195.0" />
+        <ns4:waypoint x="2400" y="447.5" />
+        <ns4:waypoint x="2440" y="447.5" />
+        <ns4:waypoint x="2440" y="700.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Filter_Eligible" bpmnElement="Flow_Filter_Eligible">
+        <ns4:waypoint x="2620" y="700.0" />
+        <ns4:waypoint x="2670" y="700.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Report_No" bpmnElement="Flow_Report_No">
+        <ns4:waypoint x="2695.0" y="675" />
+        <ns4:waypoint x="2695.0" y="457.5" />
+        <ns4:waypoint x="1950.0" y="457.5" />
+        <ns4:waypoint x="1950.0" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Report_Yes" bpmnElement="Flow_Report_Yes">
+        <ns4:waypoint x="2720" y="700.0" />
+        <ns4:waypoint x="2770" y="700.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Snapshot_Export" bpmnElement="Flow_Snapshot_Export">
+        <ns4:waypoint x="2860.0" y="655" />
+        <ns4:waypoint x="2860.0" y="447.5" />
+        <ns4:waypoint x="2600.0" y="447.5" />
+        <ns4:waypoint x="2600.0" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Export_NewVersion" bpmnElement="Flow_Export_NewVersion">
+        <ns4:waypoint x="2690" y="195.0" />
+        <ns4:waypoint x="2750" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_New_Version" bpmnElement="Flow_New_Version">
+        <ns4:waypoint x="2800" y="195.0" />
+        <ns4:waypoint x="2220" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Done" bpmnElement="Flow_Done">
+        <ns4:waypoint x="2800" y="195.0" />
+        <ns4:waypoint x="2860" y="195.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Backup_Export" bpmnElement="Flow_Backup_Export">
+        <ns4:waypoint x="286" y="983.0" />
+        <ns4:waypoint x="340" y="980.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Backup_Done" bpmnElement="Flow_Backup_Done">
+        <ns4:waypoint x="520" y="980.0" />
+        <ns4:waypoint x="580" y="985.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Restore_Select" bpmnElement="Flow_Restore_Select">
+        <ns4:waypoint x="286" y="1078.0" />
+        <ns4:waypoint x="340" y="1075.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Restore_Validate" bpmnElement="Flow_Restore_Validate">
+        <ns4:waypoint x="520" y="1075.0" />
+        <ns4:waypoint x="520" y="1142.5" />
+        <ns4:waypoint x="600" y="1142.5" />
+        <ns4:waypoint x="600" y="1210.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Backup_Validate_Gateway" bpmnElement="Flow_Backup_Validate_Gateway">
+        <ns4:waypoint x="780" y="1210.0" />
+        <ns4:waypoint x="830" y="1210.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Archive_Rejected" bpmnElement="Flow_Archive_Rejected">
+        <ns4:waypoint x="880" y="1210.0" />
+        <ns4:waypoint x="880" y="1240.0" />
+        <ns4:waypoint x="940" y="1240.0" />
+        <ns4:waypoint x="940" y="1270.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Archive_Accepted" bpmnElement="Flow_Archive_Accepted">
+        <ns4:waypoint x="880" y="1210.0" />
+        <ns4:waypoint x="940" y="1210.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Temp_Replace" bpmnElement="Flow_Temp_Replace">
+        <ns4:waypoint x="1120" y="1210.0" />
+        <ns4:waypoint x="1170" y="1210.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Replace_Done" bpmnElement="Flow_Replace_Done">
+        <ns4:waypoint x="1350" y="1210.0" />
+        <ns4:waypoint x="1400" y="1210.0" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

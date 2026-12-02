@@ -33,7 +33,8 @@ function gapToView(gap: DemoGap): ProjectClaimView {
     evidenceStrength: "record",
     privacyRisk: "none",
     reviewState: "pending",
-    measurementIds: []
+    measurementIds: [],
+    source: "ai"
   };
 }
 

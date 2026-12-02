@@ -45,6 +45,8 @@ export interface ProjectClaimView {
   privacyRisk: Claim["privacyRisk"];
   reviewState: Claim["reviewState"];
   measurementIds: string[];
+  /** 结论来源：AI 提取或人工整理，用于审核板统计 */
+  source: Claim["source"];
 }
 
 export interface ProjectMetricView {
@@ -268,7 +270,8 @@ export function buildProjectViewModel(
       evidenceStrength: claim.evidenceStrength,
       privacyRisk: claim.privacyRisk,
       reviewState: claim.reviewState,
-      measurementIds: claim.measurementIds
+      measurementIds: claim.measurementIds,
+      source: claim.source
     };
   };
 

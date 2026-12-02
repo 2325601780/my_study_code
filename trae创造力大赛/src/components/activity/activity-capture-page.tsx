@@ -11,11 +11,12 @@ import {
   createActivity,
   updateActivity
 } from "@/data/repositories/activity-repository";
-import { createEvidence } from "@/data/repositories/evidence-repository";
+import { createEvidence, saveMediaAsset } from "@/data/repositories/evidence-repository";
 import { grantConsent } from "@/data/repositories/consent-repository";
 import { isDomainError } from "@/domain/errors";
 import type { Activity } from "@/domain/schemas";
 import { routes } from "@/lib/routes";
+import { processImage, type ProcessedImage } from "@/lib/media";
 import {
   activityToFormState,
   formToActivityInput,
@@ -86,6 +87,8 @@ export function ActivityCapturePage({ mode, projectId, activityId }: Props) {
   const real = useProject(isReal ? projectId : undefined, localDb);
   const [form, setForm] = useState<FormState>(isReal ? realEmptyForm : loadDraft);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [processedImage, setProcessedImage] = useState<ProcessedImage | null>(null);
+  const [photoProcessing, setPhotoProcessing] = useState(false);
   const [demoSaveState, setDemoSaveState] = useState<"ok" | "busy" | "fail">("ok");
   const [message, setMessage] = useState("");
   const [finished, setFinished] = useState(false);
@@ -256,6 +259,46 @@ export function ActivityCapturePage({ mode, projectId, activityId }: Props) {
           scope: "public_report"
         });
       }
+
+      // 照片：先写 MediaAsset（sha256 去重），再建一条媒体证据版本
+      if (processedImage) {
+        const mediaAsset = await saveMediaAsset(localDb, processedImage);
+        const { version: photoVersion } = await createEvidence(
+          localDb,
+          projectId,
+          draftIdRef.current,
+          {
+            sourceType: "organizer",
+            label: photo?.name ?? "现场照片",
+            version: { mediaAssetId: mediaAsset.id, privacyRisk: "none" }
+          }
+        );
+        // 照片的授权独立于文字证据
+        if (form.cInternal) {
+          await grantConsent(localDb, {
+            subjectRefType: "evidence_version",
+            subjectRefId: photoVersion.id,
+            subjectType: "organization",
+            scope: "internal_report"
+          });
+        }
+        if (form.cPublic) {
+          await grantConsent(localDb, {
+            subjectRefType: "evidence_version",
+            subjectRefId: photoVersion.id,
+            subjectType: "organization",
+            scope: "public_report"
+          });
+        }
+        if (form.cPhoto) {
+          await grantConsent(localDb, {
+            subjectRefType: "evidence_version",
+            subjectRefId: photoVersion.id,
+            subjectType: "organization",
+            scope: "photo_publication"
+          });
+        }
+      }
       // 草稿暂存的原始记录与授权已物化为证据版本与同意记录，清空草稿字段，
       // 避免重开时与已物化的证据/同意重复或冲突。
       await updateActivity(localDb, projectId, draftIdRef.current, {
@@ -300,8 +343,24 @@ export function ActivityCapturePage({ mode, projectId, activityId }: Props) {
   const onPhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     setPhoto(file);
-    if (file) {
-      setMessage("");
+    setProcessedImage(null);
+    if (!file) return;
+    setMessage("");
+    if (isReal) {
+      // real 模式：立即处理（校验 → Canvas 重编码去 EXIF → 缩略图 → SHA-256）
+      setPhotoProcessing(true);
+      processImage(file)
+        .then((result) => {
+          setProcessedImage(result);
+          setMessage("照片已处理（已去除元数据）。");
+        })
+        .catch((err: Error) => {
+          setPhoto(null);
+          setMessage(err.message);
+          show(err.message);
+          event.target.value = "";
+        })
+        .finally(() => setPhotoProcessing(false));
     }
   };
 
@@ -506,64 +565,73 @@ export function ActivityCapturePage({ mode, projectId, activityId }: Props) {
             </div>
           </section>
 
-          {isReal ? (
-            <section className={styles.fsec}>
-              <h2>照片</h2>
-              <p className={`small muted ${styles.help}`}>
-                照片上传将在下一阶段支持。结构化测量可在项目页的指标中按本场活动记录。
-              </p>
-            </section>
-          ) : (
-            <>
-              <section className={styles.fsec}>
-                <h2>照片</h2>
-                <div className={styles.drop}>
-                  <div className={`${styles.ph} ${photo ? styles.phHas : ""}`} aria-hidden="true">
-                    {photo ? "已选择" : "未加入照片"}
-                  </div>
-                  <div>
-                    <label
-                      className={`btn btn-secondary btn-sm ${styles.photoBtn}`}
-                      htmlFor="photoInput"
-                    >
-                      选择照片
-                    </label>
-                    <input
-                      type="file"
-                      id="photoInput"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={onPhotoChange}
-                    />
-                    <p className={`small muted ${styles.photoInfo}`}>
-                      {photo
-                        ? "照片留在本机。请确认已取得公开授权，并遮挡可见的手机号。"
-                        : "照片留在本机。用于公开报告前会再次检查授权。"}
-                    </p>
-                    {photo ? (
-                      <div className={`row-actions ${styles.photoRow}`}>
-                        <span className="mono small">{photo.name}</span>
-                        <span className={`${ui.tag} ${ui.stWarn}`}>隐私待处理</span>
-                        <button
-                          type="button"
-                          className="btn-text small"
-                          onClick={() => {
-                            setPhoto(null);
-                            const input = document.getElementById(
-                              "photoInput"
-                            ) as HTMLInputElement | null;
-                            if (input) {
-                              input.value = "";
-                            }
-                          }}
-                        >
-                          移除
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
+          <section className={styles.fsec}>
+            <h2>照片</h2>
+            <div className={styles.drop}>
+              {processedImage ? (
+                <img
+                  src={processedImage.thumbnailDataUri}
+                  alt={photo?.name ?? "现场照片"}
+                  style={{ maxWidth: 160, borderRadius: 4, display: "block" }}
+                />
+              ) : (
+                <div className={`${styles.ph} ${photo ? styles.phHas : ""}`} aria-hidden="true">
+                  {photo ? "已选择" : "未加入照片"}
                 </div>
-              </section>
+              )}
+              <div>
+                <label
+                  className={`btn btn-secondary btn-sm ${styles.photoBtn}`}
+                  htmlFor="photoInput"
+                >
+                  选择照片
+                </label>
+                <input
+                  type="file"
+                  id="photoInput"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={onPhotoChange}
+                />
+                <p className={`small muted ${styles.photoInfo}`}>
+                  {photoProcessing
+                    ? "正在处理照片（去除元数据）…"
+                    : photo
+                      ? "照片留在本机。请确认已取得公开授权，并遮挡可见的手机号。"
+                      : "照片留在本机。用于公开报告前会再次检查授权。"}
+                </p>
+                {photo ? (
+                  <div className={`row-actions ${styles.photoRow}`}>
+                    <span className="mono small">{photo.name}</span>
+                    {isReal && processedImage ? (
+                      <span className={`${ui.tag} ${ui.stOk}`}>已去元数据</span>
+                    ) : (
+                      <span className={`${ui.tag} ${ui.stWarn}`}>隐私待处理</span>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-text small"
+                      onClick={() => {
+                        setPhoto(null);
+                        setProcessedImage(null);
+                        const input = document.getElementById(
+                          "photoInput"
+                        ) as HTMLInputElement | null;
+                        if (input) {
+                          input.value = "";
+                        }
+                      }}
+                    >
+                      移除
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </section>
+
+          {isReal ? null : (
+            <>
 
               <section className={styles.fsec}>
                 <h2>测量</h2>
@@ -716,7 +784,7 @@ export function ActivityCapturePage({ mode, projectId, activityId }: Props) {
             </div>
             <div className={styles.bRow}>
               <span>照片</span>
-              <span className="mono">{isReal ? 0 : photo ? 1 : 0}</span>
+              <span className="mono">{photo ? 1 : 0}</span>
             </div>
             <div className={styles.bRow}>
               <span>测量</span>
@@ -729,7 +797,7 @@ export function ActivityCapturePage({ mode, projectId, activityId }: Props) {
           </div>
           {isReal ? (
             <p className={`small muted ${styles.basketNote}`}>
-              照片上传将在下一阶段支持。数据只保存在当前浏览器。
+              数据只保存在当前浏览器。照片已自动去除元数据（EXIF/GPS）。
             </p>
           ) : (
             <>

@@ -228,6 +228,10 @@
 }
 
 .sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s8) var(--s16);
   font-size: 13px;
   color: var(--ink-secondary);
 }

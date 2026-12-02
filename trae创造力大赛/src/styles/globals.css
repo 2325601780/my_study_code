@@ -15,7 +15,7 @@
   --on-primary: #fffdf5;
   --ok: #2b6547;
   --ok-soft: #ddebdf;
-  --warning: #8c661a;
+  --warning: #6b4d10;
   --warning-soft: #f1e5c8;
   --risk: #a53c32;
   --risk-soft: #f3ddd9;
@@ -95,6 +95,20 @@ button {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 32px;
+}
+
+/* 9.1 页面切换只使用内容 120ms 淡入，不做全屏过渡 */
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+main.wrap {
+  animation: pageFadeIn 120ms ease-out;
 }
 
 .mono {

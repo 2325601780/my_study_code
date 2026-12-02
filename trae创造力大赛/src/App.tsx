@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/layout/app-header";
 import { ProjectDetailPage } from "@/components/project/project-detail-page";
 import { InternalReportPage } from "@/components/report/internal-report-page";
 import { PublicReportPage } from "@/components/report/public-report-page";
+import { ReportPage } from "@/components/report/report-page";
 import { WorkspacePage } from "@/components/workspace/workspace-page";
 import { matchRoute } from "@/lib/routes";
 
@@ -49,6 +50,14 @@ function renderRoute(route: string) {
       );
     case "project-evidence":
       return <EvidenceReviewPage mode="real" projectId={match.projectId} />;
+    case "project-report":
+      return (
+        <ReportPage
+          key={`${match.projectId}:${match.audience ?? "public"}`}
+          projectId={match.projectId}
+          audience={match.audience ?? "public"}
+        />
+      );
     default:
       return (
         <main className="wrap" style={{ padding: "72px 0", minHeight: "60vh" }}>

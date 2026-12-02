@@ -13,7 +13,10 @@ export const routes = {
   projectActivityNew: (projectId: string) => `#/workspace/projects/${projectId}/activities/new`,
   projectActivity: (projectId: string, activityId: string) =>
     `#/workspace/projects/${projectId}/activities/${activityId}`,
-  projectEvidence: (projectId: string) => `#/workspace/projects/${projectId}/evidence`
+  projectEvidence: (projectId: string) => `#/workspace/projects/${projectId}/evidence`,
+  projectReport: (projectId: string) => `#/workspace/projects/${projectId}/report`,
+  projectReportInternal: (projectId: string) =>
+    `#/workspace/projects/${projectId}/report/internal`
 };
 
 export type RouteMatch =
@@ -29,6 +32,7 @@ export type RouteMatch =
   | { name: "project-activity-new"; projectId: string }
   | { name: "project-activity"; projectId: string; activityId: string }
   | { name: "project-evidence"; projectId: string }
+  | { name: "project-report"; projectId: string; audience?: "public" | "funder" }
   | { name: "not-found" };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -57,6 +61,8 @@ export function matchRoute(path: string): RouteMatch {
     }
     if (sub === "activities/new") return { name: "project-activity-new", projectId };
     if (sub === "evidence") return { name: "project-evidence", projectId };
+    if (sub === "report") return { name: "project-report", projectId, audience: "public" };
+    if (sub === "report/internal") return { name: "project-report", projectId, audience: "funder" };
     const activityMatch = sub.match(/^activities\/([^/]+)$/);
     if (activityMatch && UUID_RE.test(activityMatch[1])) {
       return { name: "project-activity", projectId, activityId: activityMatch[1] };

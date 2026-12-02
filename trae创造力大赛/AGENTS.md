@@ -163,8 +163,8 @@ Dexie 索引（`schemaVersion: 1`）：projects(`status`,`updatedAt`)；indicato
 
 ## 9. AI 调用契约
 
-- 构建期配置（来自 `.env.local`）：`LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`、`LLM_TIMEOUT_MS=30000`、`AI_MAX_INPUT_CHARS=6000`、`AI_MAX_CLAIMS=6`。
-- 密钥注入：只有 `npm run build:local` 把 key 内嵌到 `dist-local/index.html`；`npm run build` 恒为空字符串，AI 直接降级为手动模式。
+- 构建期配置（来自 `.env.local`）：`LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`、`LLM_TIMEOUT_MS=30000`、`LLM_PROXY_URL`、`AI_MAX_INPUT_CHARS=6000`、`AI_MAX_CLAIMS=6`。
+- 密钥注入：只有 `npm run build:local` 把 key 内嵌到 `dist-local/index.html`；`npm run build` 恒为空字符串。部署到自有服务器时改用同源代理：构建期注入 `LLM_PROXY_URL`（非密钥，可进入公开产物），密钥留在服务端，客户端不带 `Authorization`。两种形态都不可用时 AI 直接降级为手动模式。本机 `npm run dev` 由 Vite 开发代理 `/api/ai` 转发到 `LLM_BASE_URL`，密钥只在 dev server。
 - 请求体（`schemaVersion: 1`、`locale: "zh-CN"`）：项目目标/对象/改变假设/≤5 指标；活动标题/日期/描述/测量摘要；1–10 条证据；`measurementIds`；`aiConsentConfirmed: true`；总证据 ≤6000 字符、单条 ≤1500。
 - 响应：≤6 条结论（`kind`、`statement`、`citations[{evidenceId, quote}]`、`measurementIds`、`evidenceStrength`、`privacyRisk`）+ `gaps` + `warnings`；声明 ≤240 字，引用 ≤300 字。
 - 流程：Zod 校验输入 → 客户端脱敏并展示发送预览 → 调 `${LLM_BASE_URL}/chat/completions` → 30 秒超时，5xx/网络错误最多重试一次 → 校验 JSON、证据 ID、引用原文、数字与 `measurementIds` → 删除不合格结论，全部失败返回 `INVALID_MODEL_OUTPUT` → 只记状态、耗时与 token。
