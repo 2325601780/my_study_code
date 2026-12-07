@@ -14,6 +14,10 @@ app.use(homeRouter.routes());
 import questionRouter from './routes/question.js';
 app.use(questionRouter.routes());
 
+// 引入结果页面路由
+import resultRouter from './routes/result.js';
+app.use(resultRouter.routes());
+
 
 // app.use(async (ctx) => {
 //   ctx.body = 'hello world';

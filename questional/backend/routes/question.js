@@ -20,12 +20,36 @@ router.get('/question', async (ctx) => {
 // 将当前前端回答的题的答案提交到数据库表 response_answers 中，并记录是否回答正确
 // 需要到数据库表 questions 中随机获取下一道题，但是不能重复获取已经回答过的题
 // 同时到 options 表中获取跟这道题相关的选项，返回给前端
-router.get('/nextQuestion',async (ctx)=>{
-    const {question_id,is_correct} = ctx.query
-    await db.insert('response_answers',{
-        question_id,
-        is_correct,
-    })
+router.get('/answer',async (ctx)=>{
+    const {answer}  = ctx.query
+    console.log(answer);
+    // 判断用户回答的选项是否是正确答案
+    const [rows] = await db.query('SELECT is_correct,question_id FROM options WHERE id = ?', [answer]);
+    const is_correct = rows[0].is_correct;
+    const question_id = rows[0].question_id;
+
+    console.log(is_correct)
+    // 将用户回答的选项提交到数据库表 response_answers 中，并记录是否回答正确
+    // 获取当前回答的题的id
+    console.log(question_id);
+    
+    const [result] = await db.query(
+        'INSERT INTO response_answers (question_id, is_correct, option_id) VALUES (?, ?, ?)',
+        [question_id, is_correct,  answer]
+    );
+    console.log(result);
+    if (result.affectedRows > 0) {
+        ctx.body = {
+            code: 200,
+            message: '回答成功',
+        }
+    } else {
+        ctx.body = {
+            code: 400,
+            message: '回答失败',
+        }
+    }
+
     
 })
 

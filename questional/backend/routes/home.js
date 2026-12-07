@@ -10,7 +10,7 @@ router.get('/test', async (ctx) => {
     ctx.body = rows[0];
 })
 
-router.get('/home', async (ctx) => {
+router.get('/home', async (ctx) => {    // 首页接口
     const [rows] = await db.query('SELECT count(*)as total FROM questions');
 
     ctx.body = {
