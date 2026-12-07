@@ -1,0 +1,17 @@
+// 在页面初次加载时，调用后端接口获取题目数量
+fetch('http://localhost:3000/home')
+  .then(response => response.json())
+  .then(data =>{
+    // 更新页面上多处题目数量, 每题分数, 需要答题的数量
+    document.querySelector('.totalCount').textContent = data.total;
+    document.querySelectorAll('.questionScore').forEach(span => span.textContent = 100 / data.questionListCount);
+    document.querySelectorAll('.questionCount').forEach(span => span.textContent = data.questionListCount);    
+    
+  })
+
+
+  
+
+document.querySelector('#startBtn').addEventListener('click', () => {
+    window.location.href = '/frontend/question.html';
+})
