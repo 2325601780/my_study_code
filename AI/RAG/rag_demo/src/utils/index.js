@@ -27,9 +27,11 @@ export async function getEmbeddings(text) {
     const chunks = splitText(text)
     const embeddings = await Promise.all(chunks.map(chunk => getEmbedding(chunk)))
     return embeddings.map( (embedding, index) => ({
-        chunk: embedding.embedding,
-        metadata: chunks[index]
+        vector: embedding.embedding,
+        metadata: { text: chunks[index] }
     }) )
 }
 
-
+export async function getVector(text){
+    return (await getEmbedding(text)).embedding
+}
