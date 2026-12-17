@@ -7,6 +7,7 @@ export default function App() {
   const send = async () => {
     const message = inputRef.current.value
     if (message) {
+      setOutput('')
       // 因为后端提供的接口要跟前端建立持久连接，且返回的是事件流，所以这里不能用fetch,只能用EventSource创建事件源
       const eventSource = new EventSource('http://localhost:3000/chat?msg=' + message)
       eventSource.addEventListener('message', (event) => {     // 监听后端返回的事件流

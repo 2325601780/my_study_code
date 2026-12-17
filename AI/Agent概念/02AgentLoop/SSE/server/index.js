@@ -48,7 +48,11 @@ app.get('/chat', async (req, res) => {
             const chunkValue = buffer + decoder.decode(value, {stream: true})  // 解码器解码流式数据
             buffer = ''
             // 按行分割数据，每行以"data:"开头,并传递给前端
+            //console.log('chunkValue========:',chunkValue);
+            
             const lines = chunkValue.split('\n').filter(line => line.trim() && line.startsWith('data: '))
+            //console.log('lines:',lines);
+            
             for(const line of lines){
                 const incoming = line.slice(6)
                 if(incoming === '[DONE]'){
@@ -63,7 +67,8 @@ app.get('/chat', async (req, res) => {
                         res.write(`data: ${delta}\n\n`) // 传递给前端
                     }
                 }catch(err){
-                    value += `data: ${incoming}\n\n`
+                    console.error('=======',err.message,'========')
+                    buffer += `data: ${incoming}`
                 }
 
             }
