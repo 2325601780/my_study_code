@@ -2,7 +2,7 @@ import express from 'express'
 const app = express()
 import cors from 'cors'
 import { LLM } from '../lib/llm.js'
-const llm = new LLM('qwen3.5:0.8b', 'http://localhost:11434', '123456')
+const llm = new LLM('qwen3.5:2b', 'http://localhost:11434', '123456')
 
 
 app.use(cors())
@@ -20,7 +20,7 @@ app.post('/chat', async (req, res)=>{
 
     
     const reply = await llm.chat(messages)
-
+    console.log('大模型回复的内容：',reply);
     res.json({
         reply,
     })

@@ -64,13 +64,14 @@ export class LLM {
 
     if (tool_calls && tool_calls.length > 0) { // 大模型想要调用我们告知给它的工具
       const list = tool_calls.map(tool_call => { // 将大模型想要触发的工具全部触发
-        console.log(tool_call);
+        console.log('调用的工具：',tool_call);
         if (Object.keys(tool_call.function.arguments).length === 0) {
           tool_call.function.arguments.path = '.'
         }
         return this.callTool(tool_call.function.name, tool_call.function.arguments)
       })
       const result = await Promise.all(list)
+      console.log('工具执行完后的结果：',result);
       return await this.chat([...messages, ...result]) // 工具执行完后的结果告知大模型
     }
 

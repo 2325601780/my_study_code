@@ -14,11 +14,12 @@ server.tool('ListFiles', '用于查找指定目录下的文件和文件夹', {pa
     return new Promise((resolve, reject)=>{
         exec(`dir ${path}`, {encoding: 'buffer'},(error, stdout, stderr) => {
             if (error) {
-                reject(error)
+                const buf = [error.stderr, error.stdout, stderr, stdout]
+                    .find(b => b && b.length) || Buffer.alloc(0)
+                const msg = new TextDecoder('gbk').decode(buf).trim()
+                reject(new Error(`执行 dir ${path} 失败：${msg || `退出码 ${error.code}`}`))
                 return
             }else{
-                console.log(new TextDecoder('gbk').decode(stdout));
-                
                 resolve({
                     content: [{type: 'text', text: `已经读取到${path}下的文件和文件夹：\n${new TextDecoder('gbk').decode(stdout)}`}],
                 })

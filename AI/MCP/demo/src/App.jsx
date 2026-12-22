@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 export default function App() {
-    const [input, setInput] = useState('你好，帮我列出../src目录下的文件')
+    const [input, setInput] = useState('你好，帮我列出..\\src目录下的文件')
     const [result, setResult] = useState('')
 
     const send = async () => {

@@ -1,7 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import axios from 'axios'
-import { DirFiles } from './tools.js'
+import { DirFiles, Weather } from './tools.js'
 
 const app = express()
 
@@ -17,7 +17,7 @@ app.post('/chat', async (req, res) => {
     console.log(question);
     // 将任务传给模型
     const messages = [
-        { role: 'system', content: '你是一个ai助手，如果有需要你可以调用DirFiles工具来查找当前目录下的文件和文件夹' },
+        { role: 'system', content: '你是一个ai助手' },
         { role: 'user', content: question },
     ]
 
@@ -36,12 +36,29 @@ app.post('/chat', async (req, res) => {
                     description: '列出当前目录下的文件和文件夹',
                     parameters: {}         // 描述这个工具函数的参数长什么样，干什么用的
                 }
+            },
+            {
+                type: 'function',
+                function: {
+                    name: 'Weather',
+                    description: '查询指定城市的当前天气',
+                    parameters: {
+                        type: 'object',
+                        properties: {
+                            city: {
+                                type: 'string',
+                                description: '城市名称，例如：北京、上海、南昌'
+                            }
+                        },
+                        required: ['city']
+                    }
+                }
             }
         ]
 
     })
-    //console.log(response.data.message);
-    //console.log(response.data.message.tool_calls[0].function.name);
+    console.log(response.data.message);
+    console.log(response.data.message.tool_calls[0].function);
     const reply = response.data.message.thinking
 
     if (response.data.message.tool_calls && response.data.message.tool_calls.length > 0) {     // 判断模型有没有说它要调用工具
@@ -63,6 +80,23 @@ app.post('/chat', async (req, res) => {
                 msg: result.data.message.content
             })
         }
+        else if (toolCall === 'Weather') {
+            const args = response.data.message.tool_calls[0].function.arguments
+            const weatherResult = await Weather(args.city)
+            messages.push({ role: 'tool', content: `天气情况如下：\n${weatherResult}` })
+            const result = await axios.post('http://localhost:11434/api/chat', {
+                model: 'qwen3.5:0.8b',
+                messages,
+                stream: false,
+            })
+            console.log(result.data.message.content);
+            res.json({
+                reply: reply,
+                msg: result.data.message.content
+            })
+
+        }
+
         return
     }
 
