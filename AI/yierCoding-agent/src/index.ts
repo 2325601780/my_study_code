@@ -1,8 +1,10 @@
 import 'dotenv/config'
-import { generateText, streamText, type ModelMessage } from 'ai'
+import { generateText, streamText, type ModelMessage, stepCountIs } from 'ai'
 import { createOpenAI } from '@ai-sdk/openai'
 import { createMockModel } from './mock-model.ts'
 import { createInterface } from 'readline'
+import { weatherTool } from './tools/utility-tools.ts'
+import { agentLoop } from './agent/loop.ts'
 
 const qwen = createOpenAI({
     baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
@@ -11,9 +13,11 @@ const qwen = createOpenAI({
 })
 const model = process.env.DASHSCOPE_API_KEY ? qwen.chat('qwen4-max') : createMockModel()
 
-const messages: ModelMessage[] = [
+const messages: ModelMessage[] = []
 
-]
+const tools = { getWeather: weatherTool }
+
+const SYSTEM = `你是一个super agent, 一个专注于软件开发的ai助手,需要查询信息的时候主动使用工具，不要编造数据。回答要简洁直接。`
 
 const rl = createInterface({
     input: process.stdin,   // 从标准输入读取用户输入
@@ -28,20 +32,11 @@ function ask() {
             return
         }
         messages.push({ role: 'user', content: trimmed })
-        const result = streamText({
-            model:model as any,
-            system: '你是一个super agent, 一个专注于软件开发的ai助手,你说话简洁直接，喜欢用代码示例来解决问题。如果用户的问题不够清晰，你会反问而不是瞎猜',
-            messages,
-        })
 
-        process.stdout.write('Assistant:')
-        let fullResponse = ''
-        for await (const chunk of result.textStream){
-            process.stdout.write(chunk)
-            fullResponse += chunk
-        }
+        await agentLoop(model, tools, messages, SYSTEM)         // 自己定义的agent循环
+
+
         console.log();
-        messages.push({ role: 'assistant', content: fullResponse })
 
         ask()
     })
